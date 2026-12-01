@@ -25,6 +25,7 @@ import { UserDetailPage, UserNewPage, UsersPage } from "@/pages/manage/UsersPage
 import { StaffNewPage, StaffPage } from "@/pages/manage/StaffPages";
 import { StaffDetailPage } from "@/pages/manage/StaffDetailPage";
 import { ExportPage } from "@/pages/export/ExportPage";
+import { ExtraFieldsPage } from "@/pages/manage/ExtraFieldsPage";
 import { ParticipationPage } from "@/pages/manage/ParticipationPage";
 import { PasswordPage, ProfilePage } from "@/pages/mypage/SettingsPages";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -121,6 +122,7 @@ export function AppRoutes() {
           <Route path="/staff/new" element={<StaffNewPage />} />
           <Route path="/staff/:staffId" element={<StaffDetailPage />} />
           <Route path="/settings/participation" element={<ParticipationPage />} />
+          <Route path="/settings/extra-fields" element={<ExtraFieldsPage />} />
           {REPORT_FORMS_ENABLED ? <Route path="/settings/forms" element={<ReportFormsPage />} /> : null}
         </Route>
         <Route path="/exports/:kind" element={<ExportPage />} />
