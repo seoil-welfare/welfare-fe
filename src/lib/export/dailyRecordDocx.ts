@@ -16,7 +16,16 @@ export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordproc
  * - 기관 양식의 한글 표시({이용자이름} 등)도 같은 값으로 채운다 (reportFormFields.ts)
  */
 export function renderDailyRecordDocx(template: ArrayBuffer, data: DailyRecordData): Blob {
-  return render(new PizZip(template), withKoreanLabels("daily", data));
+  return render(new PizZip(template), reportValues(data));
+}
+
+/**
+ * 양식에 넣을 값: 기본 항목(영어·한글 표시) + 추가 항목({식사량} 등).
+ * 추가 항목 이름은 서버가 기본 항목 이름과 겹치지 않게 막지만, 혹시 겹치면 기본 항목이 이긴다
+ */
+function reportValues(data: DailyRecordData): Record<string, unknown> {
+  const { extras, ...base } = data;
+  return { ...extras, ...withKoreanLabels("daily", base) };
 }
 
 /**
@@ -26,7 +35,7 @@ export function renderDailyRecordDocx(template: ArrayBuffer, data: DailyRecordDa
 export function renderDailyRecordBundleDocx(template: ArrayBuffer, records: DailyRecordData[]): Blob {
   return render(toBundleTemplate(new PizZip(template)), {
     records: records.map((record, index) => ({
-      ...withKoreanLabels("daily", record),
+      ...reportValues(record),
       pageBreak: index > 0 ? PAGE_BREAK_PARAGRAPH : "",
     })),
   });

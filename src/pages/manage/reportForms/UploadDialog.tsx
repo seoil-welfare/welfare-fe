@@ -7,14 +7,16 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/misc";
 import { errorMessage } from "@/api/errors";
-import { useUploadReportForm } from "@/api/queries";
+import { useExtraFields, useUploadReportForm } from "@/api/queries";
 import { CHART_SLOT_LABEL } from "@/lib/export/chartSlots";
 import type { ReportFormCheck } from "@/lib/export/reportFormCheck";
+import { extraFieldTag } from "@/services/extraFieldService";
 import { REPORT_FORM_KIND_LABEL, type ReportFormKind } from "@/services/reportFormFields";
 
 /** 양식 올리기: 파일을 고르면 바로 검사하고, 통과하면 등록한다 */
 export function UploadDialog({ kind, onDone }: { kind: ReportFormKind; onDone: () => void }) {
   const upload = useUploadReportForm();
+  const extraFields = useExtraFields();
   const inputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -34,7 +36,9 @@ export function UploadDialog({ kind, onDone }: { kind: ReportFormKind; onDone: (
     try {
       // 검사 라이브러리는 양식을 올릴 때만 필요해서 이때 불러온다
       const { checkReportForm } = await import("@/lib/export/reportFormCheck");
-      setCheck(checkReportForm(next.name, await next.arrayBuffer(), kind));
+      // 추가 항목({식사량} 등)도 앱이 채우는 칸으로 본다. 띄어쓰기 있는 이름도 그대로 채워진다
+      const extraTags = (extraFields.data ?? []).flatMap((field) => [extraFieldTag(field.label), field.label]);
+      setCheck(checkReportForm(next.name, await next.arrayBuffer(), kind, extraTags));
     } catch {
       setCheck({ ok: false, errors: ["파일을 읽지 못했어요. 다시 골라 주세요."], filled: [], unknownTags: [], chartSlots: [] });
     } finally {

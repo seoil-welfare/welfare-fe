@@ -35,7 +35,15 @@ const OTHER_FORMATS: Record<string, string> = {
 
 const NOT_DOCX = "Word(docx) 파일이 아니에요. docx 파일만 올릴 수 있어요.";
 
-export function checkReportForm(fileName: string, content: ArrayBuffer, kind: ReportFormKind): ReportFormCheck {
+/**
+ * extraTags: 추가 항목의 표시 이름 ({식사량} 등). 일별 양식에서만 채운다
+ */
+export function checkReportForm(
+  fileName: string,
+  content: ArrayBuffer,
+  kind: ReportFormKind,
+  extraTags: readonly string[] = [],
+): ReportFormCheck {
   const fail = (message: string): ReportFormCheck => ({ ok: false, errors: [message], filled: [], unknownTags: [], chartSlots: [] });
 
   // 1. 확장자
@@ -64,6 +72,7 @@ export function checkReportForm(fileName: string, content: ArrayBuffer, kind: Re
 
   // 5. 칸 이름 비교
   const known = knownTags(kind);
+  if (kind === "daily") for (const tag of extraTags) known.top.add(tag);
   const filled: string[] = [];
   const unknown: string[] = [];
   const tags = inspect.getAllTags() as TagTree;
