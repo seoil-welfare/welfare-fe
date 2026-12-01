@@ -254,7 +254,8 @@ export function isUntouchedDraft(draft: DiaryDraft): boolean {
     draft.condition === initial.condition &&
     !draft.conditionOther?.trim() &&
     draft.activities.length === 0 &&
-    !draft.notes.trim()
+    !draft.notes.trim() &&
+    !Object.values(draft.extraFields ?? {}).some((value) => value.trim())
   );
 }
 
@@ -291,6 +292,7 @@ export function draftFromDiary(diary: Diary): DiaryDraft {
     conditionOther: diary.conditionOther,
     activities: diary.activities.map((a) => ({ ...a })),
     notes: diary.notes,
+    extraFields: { ...diary.extraFields },
   };
 }
 

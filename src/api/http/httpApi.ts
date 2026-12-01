@@ -80,6 +80,11 @@ export const httpApi: Api = {
     updateParticipation: (code, input) =>
       request("/categories/participation/" + encodeURIComponent(code), { method: "PUT", body: input }),
   },
+  extraFields: {
+    list: () => request("/extra-fields"),
+    add: (label) => request("/extra-fields", { method: "POST", body: { label } }),
+    update: (id, input) => request("/extra-fields/" + encodeURIComponent(id), { method: "PUT", body: input }),
+  },
   todayCards: {
     get: (diaryId) => request("/diaries/" + encodeURIComponent(diaryId) + "/card"),
     update: (diaryId, input) =>

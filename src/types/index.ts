@@ -102,6 +102,8 @@ export interface Diary {
   conditionOther?: string;
   activities: Activity[];
   notes: string;
+  /** 추가 항목 값 { 항목 id: 적은 글 } (GET /extra-fields). 적은 게 없으면 비어 있다 */
+  extraFields?: Record<string, string>;
   createdAt: string;
   updatedAt: string;
 }
@@ -154,6 +156,8 @@ export interface DiaryDraft {
   conditionOther?: string;
   activities: Activity[];
   notes: string;
+  /** 추가 항목 값 { 항목 id: 적은 글 }. 저장할 때 통째로 보낸다 */
+  extraFields?: Record<string, string>;
 }
 
 export interface CountItem {
