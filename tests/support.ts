@@ -2,6 +2,7 @@ import { type Page } from "@playwright/test";
 import { defaultCategories } from "../src/services/categoryService";
 import { emptyActivity } from "../src/services/diaryService";
 import { statsSummary } from "../src/services/statsService";
+import type { ExtraField } from "../src/api/types";
 import type { Diary } from "../src/types";
 
 export const TODAY = "2026-11-07";
@@ -28,6 +29,8 @@ export interface MockOptions {
   diary?: typeof diary;
   diaries?: Diary[];
   categories?: ReturnType<typeof defaultCategories>;
+  /** 추가 항목 (기본: 없음) */
+  extraFields?: ExtraField[];
 }
 
 /** 실제 FE를 실행하고 네트워크 경계만 제어한다. 호출·요청 내용도 검증한다. */
@@ -36,6 +39,7 @@ export async function mockApi(page: Page, options: MockOptions = {}) {
   const directory = structuredClone(options.users ?? users);
   const catalog = structuredClone(options.categories ?? defaultCategories());
   const currentDiary = structuredClone(options.diary ?? diary);
+  const extraFields = structuredClone(options.extraFields ?? []);
   await page.clock.install({ time: new Date(TODAY + "T12:00:00+09:00") });
   await page.route((url) => url.pathname.startsWith("/api/"), async (route) => {
     const request = route.request();
@@ -69,6 +73,18 @@ export async function mockApi(page: Page, options: MockOptions = {}) {
       // 날씨·온도별 통계 (도전적 행동 상세). 기록이 없는 기간으로 답한다
       const query = new URL(request.url()).searchParams;
       data = { start: query.get("from"), end: query.get("to"), completedDiaries: 0, weather: [], temperature: [], temperatureExcluded: { days: 0, behaviorCount: 0 } };
+    }
+    else if (path === "/extra-fields" && method === "POST") {
+      const created = { id: String(100 + extraFields.length), label: body.label, order: extraFields.length + 1, active: true };
+      extraFields.push(created);
+      status = 201;
+      data = created;
+    }
+    else if (path === "/extra-fields") data = extraFields;
+    else if (path.startsWith("/extra-fields/") && method === "PUT") {
+      const target = extraFields.find((field) => field.id === path.split("/").pop())!;
+      Object.assign(target, body);
+      data = target;
     }
     else if (path === "/diaries" && method === "GET") data = options.diaries ?? [];
     else if (path.startsWith("/diaries")) {

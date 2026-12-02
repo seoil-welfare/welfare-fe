@@ -9,6 +9,7 @@ import { api } from "@/api";
 import { isApiError } from "@/api/errors";
 import type {
   Categories,
+  ExtraFieldUpdate,
   CalendarQuery,
   DiaryQuery,
   LoginInput,
@@ -82,6 +83,7 @@ export const queryKeys = {
   notificationSummary: ["notifications", "summary"] as const,
   notificationSettings: ["notifications", "settings"] as const,
   categories: ["categories"] as const,
+  extraFields: ["extraFields"] as const,
   reportForms: ["reportForms"] as const,
   todayCard: (diaryId: string) => ["todayCard", diaryId] as const,
   guardianCard: (token: string) => ["guardianCard", token] as const,
@@ -197,6 +199,15 @@ export function useNews(since: string) {
 }
 
 /** 일지 선택 항목. 자주 바뀌지 않으므로 5분 동안 다시 묻지 않는다 */
+/** 추가 항목 (숨긴 것 포함). 일지 작성·상세·출력이 함께 쓴다 */
+export function useExtraFields() {
+  return useQuery({
+    queryKey: queryKeys.extraFields,
+    queryFn: () => api.extraFields.list(),
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useCategories() {
   return useQuery({
     queryKey: queryKeys.categories,
@@ -389,6 +400,24 @@ export function useUpdateParticipation() {
       return invalidateCategories(client);
     },
     onError: () => refetchAfterFailure(client, [queryKeys.categories]),
+  });
+}
+
+export function useAddExtraField() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (label: string) => api.extraFields.add(label),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.extraFields }),
+    onError: () => refetchAfterFailure(client, [queryKeys.extraFields]),
+  });
+}
+
+export function useUpdateExtraField() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: ExtraFieldUpdate }) => api.extraFields.update(id, input),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.extraFields }),
+    onError: () => refetchAfterFailure(client, [queryKeys.extraFields]),
   });
 }
 

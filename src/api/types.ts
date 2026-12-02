@@ -308,6 +308,32 @@ export interface ParticipationUpdate {
   pictogram?: Pictogram;
 }
 
+/**
+ * 추가 항목: 팀장·국장이 일지에 더하는 글자 입력 칸 (예: 식사량). GET /extra-fields. 숨긴 항목도 함께 온다.
+ * 출력 양식에서는 {이름}(띄어쓰기 없이)으로 값을 채운다
+ */
+export interface ExtraField {
+  id: string;
+  label: string;
+  order: number;
+  /** false면 새 일지에서는 숨긴다. 지난 일지의 값은 그대로 남는다 */
+  active: boolean;
+}
+
+/** 추가 항목 이름 변경·숨기기. 보내지 않은 칸은 바꾸지 않는다 */
+export interface ExtraFieldUpdate {
+  label?: string;
+  active?: boolean;
+}
+
+export interface ExtraFieldApi {
+  list(): Promise<ExtraField[]>;
+  /** 팀장·국장만. 맨 뒤에 들어간다. 이름이 겹치면 409 DUPLICATE_EXTRA_FIELD */
+  add(label: string): Promise<ExtraField>;
+  /** 팀장·국장만 */
+  update(id: string, input: ExtraFieldUpdate): Promise<ExtraField>;
+}
+
 export interface CategoryApi {
   list(): Promise<Categories>;
   /** 팀장·국장만. '기타' 바로 앞에 들어간다. 이름이 겹치면 409 DUPLICATE_CATEGORY */
@@ -418,6 +444,7 @@ export interface Api {
   staff: StaffApi;
   notifications: NotificationApi;
   categories: CategoryApi;
+  extraFields: ExtraFieldApi;
   todayCards: TodayCardApi;
   guardianCards: GuardianCardApi;
   reportForms: ReportFormApi;

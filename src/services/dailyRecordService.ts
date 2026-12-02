@@ -1,6 +1,8 @@
 import { behaviorDetailLabel, behaviorTypeLabel, OTHER_LABEL, temperatureLabel } from "@/data/catalog";
 import { behaviorEntries, labelsOf, sortActivities } from "@/services/diaryService";
 import { parseISODate, weekdayLabel } from "@/lib/utils";
+import type { ExtraField } from "@/api/types";
+import { extraFieldReportValues } from "@/services/extraFieldService";
 import type { Activity, Diary, ServiceUser, Staff } from "@/types";
 
 /**
@@ -48,6 +50,8 @@ export interface DailyRecordData {
   condition: string;
   activities: DailyRecordRow[];
   notes: string;
+  /** 추가 항목 값 { 표시 이름: 값 }. 양식의 {식사량} 같은 표시를 채운다. 적지 않은 항목은 빈 글자 */
+  extras: Record<string, string>;
 }
 
 const CHECKED = "■";
@@ -95,7 +99,12 @@ function toRow(activity: Activity): DailyRecordRow {
   };
 }
 
-export function dailyRecordData(diary: Diary, client: ServiceUser, staff: readonly Staff[] = []): DailyRecordData {
+export function dailyRecordData(
+  diary: Diary,
+  client: ServiceUser,
+  staff: readonly Staff[] = [],
+  extraFields: readonly ExtraField[] = [],
+): DailyRecordData {
   if (diary.userId !== client.id || diary.status !== "completed") throw new Error("대상 이용자의 작성 완료 일지만 출력할 수 있어요.");
   const date = parseISODate(diary.date);
   const activities = sortActivities(diary.activities).map(toRow);
@@ -118,5 +127,6 @@ export function dailyRecordData(diary: Diary, client: ServiceUser, staff: readon
     // 일지 상세 화면과 같은 순서(시작 시간순)로 적는다
     activities,
     notes: diary.notes,
+    extras: extraFieldReportValues(extraFields, diary.extraFields),
   };
 }

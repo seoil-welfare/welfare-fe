@@ -10,6 +10,7 @@ import {
   Printer,
   Share,
   Smartphone,
+  TextCursorInput,
   UserPlus,
   Users,
   UserCog,
@@ -161,6 +162,12 @@ export function MyPage() {
                 to="/settings/participation"
                 leading={<ListChecks className="size-5 text-primary" aria-hidden />}
                 title="참여 활동 관리"
+              />
+              <Separator />
+              <ListRowLink
+                to="/settings/extra-fields"
+                leading={<TextCursorInput className="size-5 text-primary" aria-hidden />}
+                title="추가 항목 관리"
               />
               {REPORT_FORMS_ENABLED ? (
                 <>

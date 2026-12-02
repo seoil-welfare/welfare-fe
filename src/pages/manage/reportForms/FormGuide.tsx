@@ -1,12 +1,17 @@
 import { Card } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/misc";
 import { CHART_SLOT_DESCRIPTION, CHART_SLOT_LABEL, type ChartSlot } from "@/lib/export/chartSlots";
+import { useExtraFields } from "@/api/queries";
+import { extraFieldTag } from "@/services/extraFieldService";
 import { REPORT_FIELDS, type ReportFormKind } from "@/services/reportFormFields";
 
 /** 양식 만드는 법과 쓸 수 있는 칸 목록 */
 export function FormGuide({ kind }: { kind: ReportFormKind }) {
   const set = REPORT_FIELDS[kind];
   const loop = set.loops[0];
+  // 추가 항목은 일별 양식에서만 채운다 (월별은 날짜마다 한 줄이라 넣을 자리가 없다)
+  const extraFields = useExtraFields();
+  const extras = kind === "daily" ? [...(extraFields.data ?? [])].sort((a, b) => a.order - b.order) : [];
   return (
     <Card variant="list">
       <Accordion type="single" collapsible>
@@ -33,6 +38,17 @@ export function FormGuide({ kind }: { kind: ReportFormKind }) {
 
             <h3 className="mt-4 type-body font-bold">쓸 수 있는 칸</h3>
             <FieldTable rows={set.fields.map((f) => ["{" + f.label + "}", f.description])} />
+            {extras.length > 0 ? (
+              <div className="mt-3">
+                <h3 className="type-body font-bold">
+                  추가 항목
+                  <span className="ml-1 font-normal text-muted-foreground">마이페이지 &gt; 추가 항목 관리에서 만든 칸</span>
+                </h3>
+                <FieldTable
+                  rows={extras.map((f) => ["{" + extraFieldTag(f.label) + "}", f.active ? f.label : f.label + " (숨김)"])}
+                />
+              </div>
+            ) : null}
             {set.loops.map((l) => (
               <div key={l.key} className="mt-3">
                 <h3 className="type-body font-bold">

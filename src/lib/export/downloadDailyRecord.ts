@@ -1,3 +1,4 @@
+import { api } from "@/api";
 import { DEFAULT_FORM, loadReportTemplate, type ReportFormChoice } from "@/lib/export/reportTemplate";
 import { saveBlob } from "@/lib/export/saveBlob";
 import { dailyRecordData, dailyRecordFileName, diaryBundleFileName } from "@/services/dailyRecordService";
@@ -27,8 +28,8 @@ export async function buildDailyRecordDocx(
   staff: readonly Staff[],
   form: ReportFormChoice,
 ): Promise<Blob> {
-  const [template, { renderDailyRecordDocx }] = await loadTemplate(form);
-  return renderDailyRecordDocx(template, dailyRecordData(diary, client, staff));
+  const [template, { renderDailyRecordDocx }, extraFields] = await loadTemplate(form);
+  return renderDailyRecordDocx(template, dailyRecordData(diary, client, staff, extraFields));
 }
 
 /**
@@ -42,15 +43,19 @@ export async function downloadDiaryBundle(
   staff: readonly Staff[] = [],
   form: ReportFormChoice = DEFAULT_FORM,
 ): Promise<void> {
-  const [template, { renderDailyRecordBundleDocx }] = await loadTemplate(form);
+  const [template, { renderDailyRecordBundleDocx }, extraFields] = await loadTemplate(form);
   const sorted = reportDiaries(diaries, client.id, range.from, range.to);
   if (!sorted.length) throw new Error("출력할 작성 완료 일지가 없어요.");
-  const blob = renderDailyRecordBundleDocx(template, sorted.map((diary) => dailyRecordData(diary, client, staff)));
+  const blob = renderDailyRecordBundleDocx(template, sorted.map((diary) => dailyRecordData(diary, client, staff, extraFields)));
   saveBlob(blob, diaryBundleFileName(client, range.from, range.to));
 }
 
-/** 고른 양식 파일과 docx 라이브러리를 함께 불러온다 */
+/** 고른 양식 파일과 docx 라이브러리, 추가 항목 목록(양식의 {식사량} 등을 채울 이름)을 함께 불러온다 */
 async function loadTemplate(form: ReportFormChoice) {
   // docx 라이브러리는 출력할 때만 필요해서 이때 불러온다. 처음 화면을 여는 데 드는 용량이 늘지 않는다
-  return Promise.all([loadReportTemplate("daily", form), import("@/lib/export/dailyRecordDocx")]);
+  return Promise.all([
+    loadReportTemplate("daily", form),
+    import("@/lib/export/dailyRecordDocx"),
+    api.extraFields.list(),
+  ]);
 }

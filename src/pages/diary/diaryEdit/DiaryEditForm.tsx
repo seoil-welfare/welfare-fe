@@ -25,6 +25,7 @@ import {
 } from "@/services/diaryService";
 import type { Diary, DiaryDraft, DiaryStatus, ServiceUser } from "@/types";
 import { ActivityListSection } from "@/pages/diary/diaryEdit/ActivityListSection";
+import { ExtraFieldsSection } from "@/pages/diary/diaryEdit/ExtraFieldsSection";
 import { WeatherConditionSection } from "@/pages/diary/diaryEdit/WeatherConditionSection";
 import {
   toastCommitError,
@@ -298,6 +299,8 @@ export function DiaryEditForm({
             />
           </Field>
         </FormSection>
+
+        <ExtraFieldsSection draft={draft} onChange={updateDraft} />
 
         {canDeleteDiary ? (
           <Button

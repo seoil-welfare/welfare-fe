@@ -15,7 +15,8 @@ import { QueryGate } from "@/components/common/QueryGate";
 import { ActivityAccordion } from "@/components/diary/ActivityAccordion";
 import { TEMPERATURE_BANDS } from "@/data/catalog";
 import { isApiError } from "@/api/errors";
-import { combineQueries, useDiary, useServiceUsers, useStaffList } from "@/api/queries";
+import { combineQueries, useDiary, useExtraFields, useServiceUsers, useStaffList } from "@/api/queries";
+import { filledExtraFields } from "@/services/extraFieldService";
 import { useCurrentStaff } from "@/app/auth";
 import { useDraft } from "@/app/DraftContext";
 import { TODAY_CARD_ENABLED } from "@/app/features";
@@ -263,8 +264,29 @@ function DiaryDetail({
             </p>
           )}
         </FormSection>
+
+        <ExtraFieldsCard values={diary.extraFields} />
       </div>
     </AppShell>
+  );
+}
+
+/** 추가 항목 중 이 일지에 적은 것만. 적은 게 없으면 그리지 않는다 */
+function ExtraFieldsCard({ values }: { values: Diary["extraFields"] }) {
+  const fields = useExtraFields();
+  const filled = filledExtraFields(fields.data ?? [], values);
+  if (filled.length === 0) return null;
+  return (
+    <FormSection title="추가 항목">
+      <dl className="flex flex-col gap-3">
+        {filled.map(({ field, value }) => (
+          <div key={field.id} className="flex flex-col gap-1">
+            <dt className="type-caption text-muted-foreground">{field.label}</dt>
+            <dd className="type-body-long whitespace-pre-wrap break-keep wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </FormSection>
   );
 }
 
