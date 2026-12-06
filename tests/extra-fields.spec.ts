@@ -85,6 +85,11 @@ test("숨긴 항목이라도 이미 적은 값은 수정 화면과 상세 화면
   await expect(page.getByLabel("투약")).toHaveValue("점심 약 복용");
   await expect(page.getByText("지금은 숨긴 항목이에요.", { exact: false })).toBeVisible();
 
+  // 내용을 다 지워도 저장하기 전까지는 칸이 남아서 다시 쓸 수 있다
+  await page.getByLabel("투약").fill("");
+  await expect(page.getByLabel("투약")).toBeVisible();
+  await page.getByLabel("투약").fill("저녁 약 복용");
+  await expect(page.getByLabel("투약")).toHaveValue("저녁 약 복용");
 });
 
 test("출력: 양식의 {항목이름}에 값이 채워지고, 적지 않은 항목은 빈칸", async () => {

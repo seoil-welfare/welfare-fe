@@ -14,9 +14,14 @@ function byOrder(a: ExtraField, b: ExtraField) {
   return a.order - b.order || Number(a.id) - Number(b.id);
 }
 
-/** 일지 작성 화면에 보일 항목: 보이는 항목 + 숨겼지만 이 일지에 값이 있는 항목, 순서대로 */
+/**
+ * 일지 작성 화면에 보일 항목: 보이는 항목 + 숨겼지만 이 일지에 값이 있는 항목, 순서대로.
+ * 숨긴 항목은 "값이 있는지"가 아니라 "이 일지에 그 항목 값이 들어 있는지(키가 있는지)"로 본다.
+ * 글자 수로 판단하면 내용을 다 지우는 순간 칸이 사라져 다시 쓸 수 없다.
+ * 서버는 빈 값을 저장하지 않으므로, 지운 채로 저장하면 다음에 열 때는 칸이 없다.
+ */
 export function visibleExtraFields(fields: readonly ExtraField[], values: Record<string, string>): ExtraField[] {
-  return fields.filter((field) => field.active || values[field.id]?.trim()).sort(byOrder);
+  return fields.filter((field) => field.active || values[field.id] !== undefined).sort(byOrder);
 }
 
 /** 이 일지에 적은 추가 항목 값 (상세·출력용). 값이 없는 항목과 목록에 없는 id는 뺀다 */
