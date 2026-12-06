@@ -84,6 +84,7 @@ test("숨긴 항목이라도 이미 적은 값은 수정 화면과 상세 화면
   await page.getByRole("button", { name: "수정하기", exact: true }).click();
   await expect(page.getByLabel("투약")).toHaveValue("점심 약 복용");
   await expect(page.getByText("지금은 숨긴 항목이에요.", { exact: false })).toBeVisible();
+
 });
 
 test("출력: 양식의 {항목이름}에 값이 채워지고, 적지 않은 항목은 빈칸", async () => {
@@ -95,6 +96,23 @@ test("출력: 양식의 {항목이름}에 값이 채워지고, 적지 않은 항
   expect(text).toContain("[전달:]");
   expect(text).toContain("[원래:]");
   expect(text).toContain(value.notes);
+});
+
+test("출력: 추가 항목 목록을 못 불러와도 일별 출력은 내려받아진다", async ({ page }) => {
+  await mockApi(page, { diaries: [structuredClone(diary) as Diary] });
+  // 추가 항목 API가 없는 서버 (배포 전 운영 서버를 쓰는 미리보기 등). 나중에 등록한 경로가 먼저 걸린다
+  const failed: number[] = [];
+  await page.route((url) => url.pathname === "/api/extra-fields", (route) =>
+    route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ code: "NOT_FOUND", message: "없는 주소" }) }));
+  page.on("response", (response) => { if (new URL(response.url()).pathname === "/api/extra-fields") failed.push(response.status()); });
+
+  await page.goto("/mypage");
+  await page.getByRole("link", { name: "일별활동일지 출력" }).click();
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "출력 시작" }).click();
+  const download = await downloaded;
+  expect(download.suggestedFilename()).toContain("일별활동일지.docx");
+  expect(failed).toContain(404);
 });
 
 test("양식 검사: 추가 항목 이름은 앱이 채우는 칸으로 본다", () => {

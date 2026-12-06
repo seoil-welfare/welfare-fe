@@ -1,4 +1,5 @@
 import { api } from "@/api";
+import type { ExtraField } from "@/api/types";
 import { DEFAULT_FORM, loadReportTemplate, type ReportFormChoice } from "@/lib/export/reportTemplate";
 import { saveBlob } from "@/lib/export/saveBlob";
 import { dailyRecordData, dailyRecordFileName, diaryBundleFileName } from "@/services/dailyRecordService";
@@ -56,6 +57,19 @@ async function loadTemplate(form: ReportFormChoice) {
   return Promise.all([
     loadReportTemplate("daily", form),
     import("@/lib/export/dailyRecordDocx"),
-    api.extraFields.list(),
+    loadExtraFields(),
   ]);
+}
+
+/**
+ * 추가 항목 목록을 못 불러와도 출력은 막지 않는다. 그때는 양식의 추가 항목 칸만 빈칸으로 나온다.
+ * (작성 화면도 목록을 못 불러오면 추가 항목 섹션만 빼고 작성은 그대로 할 수 있다)
+ * 예: 추가 항목 API가 없는 서버(배포 전 운영 서버를 쓰는 미리보기), 잠깐의 네트워크 오류
+ */
+async function loadExtraFields(): Promise<ExtraField[]> {
+  try {
+    return await api.extraFields.list();
+  } catch {
+    return [];
+  }
 }
