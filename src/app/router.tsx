@@ -18,18 +18,9 @@ import { CalendarPage } from "@/pages/calendar/CalendarPage";
 import { DiaryDetailPage } from "@/pages/diary/DiaryDetailPage";
 import { MyPage } from "@/pages/mypage/MyPage";
 import { UserDetailPage, UserNewPage, UsersPage } from "@/pages/manage/UsersPages";
-import { StaffNewPage, StaffPage } from "@/pages/manage/StaffPages";
-import { StaffDetailPage } from "@/pages/manage/StaffDetailPage";
-import { ExportPage } from "@/pages/export/ExportPage";
-import { ExtraFieldsPage } from "@/pages/manage/ExtraFieldsPage";
-import { ParticipationPage } from "@/pages/manage/ParticipationPage";
 import { PasswordPage, ProfilePage } from "@/pages/mypage/SettingsPages";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { GuardianCardPage } from "@/pages/card/GuardianCardPage";
-import { TodayCardReviewPage } from "@/pages/diary/TodayCardReviewPage";
-import { TodayCardPreviewPage } from "@/pages/diary/TodayCardPreviewPage";
 import { REPORT_FORMS_ENABLED, TODAY_CARD_ENABLED } from "@/app/features";
-import { ReportFormsPage } from "@/pages/manage/ReportFormsPage";
 
 /*
  * 자주 쓰지 않는 화면은 들어갈 때 불러온다. 처음 여는 데 받는 파일이 작아진다.
@@ -44,6 +35,34 @@ const StatsActivitiesPage = lazy(() =>
 );
 const StatsCategoryPage = lazy(() =>
   import("@/pages/stats/StatsCategoryPage").then((m) => ({ default: m.StatsCategoryPage })),
+);
+
+// 팀장·국장만 쓰는 관리 화면과 출력 화면
+const StaffPage = lazy(() => import("@/pages/manage/StaffPages").then((m) => ({ default: m.StaffPage })));
+const StaffNewPage = lazy(() => import("@/pages/manage/StaffPages").then((m) => ({ default: m.StaffNewPage })));
+const StaffDetailPage = lazy(() =>
+  import("@/pages/manage/StaffDetailPage").then((m) => ({ default: m.StaffDetailPage })),
+);
+const ParticipationPage = lazy(() =>
+  import("@/pages/manage/ParticipationPage").then((m) => ({ default: m.ParticipationPage })),
+);
+const ExtraFieldsPage = lazy(() =>
+  import("@/pages/manage/ExtraFieldsPage").then((m) => ({ default: m.ExtraFieldsPage })),
+);
+const ExportPage = lazy(() => import("@/pages/export/ExportPage").then((m) => ({ default: m.ExportPage })));
+
+// 기능을 꺼 두면(features.ts) 운영 빌드에서는 받지 않는다
+const ReportFormsPage = lazy(() =>
+  import("@/pages/manage/ReportFormsPage").then((m) => ({ default: m.ReportFormsPage })),
+);
+const GuardianCardPage = lazy(() =>
+  import("@/pages/card/GuardianCardPage").then((m) => ({ default: m.GuardianCardPage })),
+);
+const TodayCardReviewPage = lazy(() =>
+  import("@/pages/diary/TodayCardReviewPage").then((m) => ({ default: m.TodayCardReviewPage })),
+);
+const TodayCardPreviewPage = lazy(() =>
+  import("@/pages/diary/TodayCardPreviewPage").then((m) => ({ default: m.TodayCardPreviewPage })),
 );
 
 /** 나눠 둔 화면을 받는 동안. 화면을 옮길 때는 받는 동안 이전 화면이 그대로 보이고, 주소로 바로 열 때만 보인다 */
