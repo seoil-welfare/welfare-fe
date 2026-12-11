@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Outlet, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Spinner } from "@/components/ui/misc";
@@ -16,10 +16,6 @@ import { ActivityEditPage } from "@/pages/diary/ActivityEditPage";
 import { BehaviorDetailPage } from "@/pages/diary/BehaviorDetailPage";
 import { CalendarPage } from "@/pages/calendar/CalendarPage";
 import { DiaryDetailPage } from "@/pages/diary/DiaryDetailPage";
-import { StatsPage } from "@/pages/stats/StatsPage";
-import { StatsBehaviorsPage } from "@/pages/stats/StatsBehaviorsPage";
-import { StatsActivitiesPage } from "@/pages/stats/StatsActivitiesPage";
-import { StatsCategoryPage } from "@/pages/stats/StatsCategoryPage";
 import { MyPage } from "@/pages/mypage/MyPage";
 import { UserDetailPage, UserNewPage, UsersPage } from "@/pages/manage/UsersPages";
 import { StaffNewPage, StaffPage } from "@/pages/manage/StaffPages";
@@ -34,6 +30,30 @@ import { TodayCardReviewPage } from "@/pages/diary/TodayCardReviewPage";
 import { TodayCardPreviewPage } from "@/pages/diary/TodayCardPreviewPage";
 import { REPORT_FORMS_ENABLED, TODAY_CARD_ENABLED } from "@/app/features";
 import { ReportFormsPage } from "@/pages/manage/ReportFormsPage";
+
+/*
+ * 자주 쓰지 않는 화면은 들어갈 때 불러온다. 처음 여는 데 받는 파일이 작아진다.
+ * 통계 화면은 차트 라이브러리(recharts)가 커서 로그인·일지 작성 화면과 따로 받는다.
+ */
+const StatsPage = lazy(() => import("@/pages/stats/StatsPage").then((m) => ({ default: m.StatsPage })));
+const StatsBehaviorsPage = lazy(() =>
+  import("@/pages/stats/StatsBehaviorsPage").then((m) => ({ default: m.StatsBehaviorsPage })),
+);
+const StatsActivitiesPage = lazy(() =>
+  import("@/pages/stats/StatsActivitiesPage").then((m) => ({ default: m.StatsActivitiesPage })),
+);
+const StatsCategoryPage = lazy(() =>
+  import("@/pages/stats/StatsCategoryPage").then((m) => ({ default: m.StatsCategoryPage })),
+);
+
+/** 나눠 둔 화면을 받는 동안. 화면을 옮길 때는 받는 동안 이전 화면이 그대로 보이고, 주소로 바로 열 때만 보인다 */
+function PageLoading() {
+  return (
+    <div className="flex min-h-dvh items-center justify-center">
+      <Spinner label="화면을 불러오는 중…" />
+    </div>
+  );
+}
 
 /**
  * 완료된 일지의 개별 활동 수정 진입점 (FR-63).
@@ -70,66 +90,68 @@ function DiaryActivityEditEntry() {
 export function AppRoutes() {
   useRememberLastPage();
   return (
-    <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route path="/login" element={<LoginPage />} />
-      {/* 보호자가 링크로 여는 화면이라 로그인 없이 연다 */}
-      {TODAY_CARD_ENABLED ? <Route path="/card/:token" element={<GuardianCardPage />} /> : null}
-
-      <Route element={<RequireAuth />}>
-        <Route path="/home" element={<HomePage />} />
-        <Route path="/news" element={<NewsPage />} />
-
-        <Route path="/diaries/new" element={<DiaryEditPage />} />
-        <Route path="/diaries/new/activities/:activityId" element={<ActivityEditPage />} />
-        <Route
-          path="/diaries/new/activities/:activityId/behaviors/:type"
-          element={<BehaviorDetailPage />}
-        />
-        <Route path="/diaries/:diaryId" element={<DiaryDetailPage />} />
-        {TODAY_CARD_ENABLED ? <Route path="/diaries/:diaryId/card" element={<TodayCardReviewPage />} /> : null}
-        {TODAY_CARD_ENABLED ? (
-          <Route path="/diaries/:diaryId/card/preview" element={<TodayCardPreviewPage />} />
-        ) : null}
-        <Route
-          path="/diaries/:diaryId/activities/:activityId"
-          element={<DiaryActivityEditEntry />}
-        />
-
-        <Route path="/calendar" element={<CalendarPage />} />
-
-        {/* 통계 메인에서 고른 이용자·기간·단위를 상세 화면에서도 유지한다 */}
-        <Route
-          element={
-            <StatsProvider>
-              <Outlet />
-            </StatsProvider>
-          }
-        >
-          <Route path="/stats" element={<StatsPage />} />
-          <Route path="/stats/behaviors" element={<StatsBehaviorsPage />} />
-          <Route path="/stats/activities" element={<StatsActivitiesPage />} />
-          <Route path="/stats/:category" element={<StatsCategoryPage />} />
+    <Suspense fallback={<PageLoading />}>
+      <Routes>
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/login" element={<LoginPage />} />
+        {/* 보호자가 링크로 여는 화면이라 로그인 없이 연다 */}
+        {TODAY_CARD_ENABLED ? <Route path="/card/:token" element={<GuardianCardPage />} /> : null}
+  
+        <Route element={<RequireAuth />}>
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/news" element={<NewsPage />} />
+  
+          <Route path="/diaries/new" element={<DiaryEditPage />} />
+          <Route path="/diaries/new/activities/:activityId" element={<ActivityEditPage />} />
+          <Route
+            path="/diaries/new/activities/:activityId/behaviors/:type"
+            element={<BehaviorDetailPage />}
+          />
+          <Route path="/diaries/:diaryId" element={<DiaryDetailPage />} />
+          {TODAY_CARD_ENABLED ? <Route path="/diaries/:diaryId/card" element={<TodayCardReviewPage />} /> : null}
+          {TODAY_CARD_ENABLED ? (
+            <Route path="/diaries/:diaryId/card/preview" element={<TodayCardPreviewPage />} />
+          ) : null}
+          <Route
+            path="/diaries/:diaryId/activities/:activityId"
+            element={<DiaryActivityEditEntry />}
+          />
+  
+          <Route path="/calendar" element={<CalendarPage />} />
+  
+          {/* 통계 메인에서 고른 이용자·기간·단위를 상세 화면에서도 유지한다 */}
+          <Route
+            element={
+              <StatsProvider>
+                <Outlet />
+              </StatsProvider>
+            }
+          >
+            <Route path="/stats" element={<StatsPage />} />
+            <Route path="/stats/behaviors" element={<StatsBehaviorsPage />} />
+            <Route path="/stats/activities" element={<StatsActivitiesPage />} />
+            <Route path="/stats/:category" element={<StatsCategoryPage />} />
+          </Route>
+  
+          <Route path="/mypage" element={<MyPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/users" element={<UsersPage />} />
+          <Route path="/users/new" element={<UserNewPage />} />
+          <Route path="/users/:userId" element={<UserDetailPage />} />
+          <Route element={<RequireManager />}>
+            <Route path="/staff" element={<StaffPage />} />
+            <Route path="/staff/new" element={<StaffNewPage />} />
+            <Route path="/staff/:staffId" element={<StaffDetailPage />} />
+            <Route path="/settings/participation" element={<ParticipationPage />} />
+            <Route path="/settings/extra-fields" element={<ExtraFieldsPage />} />
+            {REPORT_FORMS_ENABLED ? <Route path="/settings/forms" element={<ReportFormsPage />} /> : null}
+          </Route>
+          <Route path="/exports/:kind" element={<ExportPage />} />
+          <Route path="/settings/password" element={<PasswordPage />} />
         </Route>
-
-        <Route path="/mypage" element={<MyPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/users" element={<UsersPage />} />
-        <Route path="/users/new" element={<UserNewPage />} />
-        <Route path="/users/:userId" element={<UserDetailPage />} />
-        <Route element={<RequireManager />}>
-          <Route path="/staff" element={<StaffPage />} />
-          <Route path="/staff/new" element={<StaffNewPage />} />
-          <Route path="/staff/:staffId" element={<StaffDetailPage />} />
-          <Route path="/settings/participation" element={<ParticipationPage />} />
-          <Route path="/settings/extra-fields" element={<ExtraFieldsPage />} />
-          {REPORT_FORMS_ENABLED ? <Route path="/settings/forms" element={<ReportFormsPage />} /> : null}
-        </Route>
-        <Route path="/exports/:kind" element={<ExportPage />} />
-        <Route path="/settings/password" element={<PasswordPage />} />
-      </Route>
-
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+  
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   );
 }
