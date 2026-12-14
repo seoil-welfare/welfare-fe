@@ -3,8 +3,31 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const Select = SelectPrimitive.Root;
 export const SelectValue = SelectPrimitive.Value;
+
+/**
+ * 열린 목록을 닫으려고 선택칸을 다시 누르면 Radix는 '바깥을 눌렀다'로 닫은 뒤,
+ * 터치에서는 이어서 오는 click을 '선택칸을 눌렀다'로 받아 다시 연다.
+ * 닫을 때 누른 곳이 선택칸이었으면 바로 이어지는 열기 한 번을 막는다.
+ */
+interface ReopenGuard {
+  trigger: React.MutableRefObject<HTMLButtonElement | null>;
+  blockedUntil: React.MutableRefObject<number>;
+}
+const ReopenGuardContext = React.createContext<ReopenGuard | null>(null);
+/** 닫은 뒤 이 시간 안에 오는 열기만 막는다. 다시 열고 싶으면 잠시 뒤 누르면 된다 */
+const REOPEN_BLOCK_MS = 500;
+
+export function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  const trigger = React.useRef<HTMLButtonElement | null>(null);
+  const blockedUntil = React.useRef(0);
+  const guard = React.useMemo(() => ({ trigger, blockedUntil }), []);
+  return (
+    <ReopenGuardContext.Provider value={guard}>
+      <SelectPrimitive.Root {...props} />
+    </ReopenGuardContext.Provider>
+  );
+}
 
 /**
  * 모양
@@ -21,10 +44,28 @@ export const SelectTrigger = React.forwardRef<
     triggerSize?: "default" | "dense";
     variant?: SelectVariant;
   }
->(({ className, children, triggerSize = "default", variant = "default", ...props }, ref) => {
+>(({ className, children, triggerSize = "default", variant = "default", onPointerDown, onClick, ...props }, ref) => {
+  const guard = React.useContext(ReopenGuardContext);
+  const setRef = (node: HTMLButtonElement | null) => {
+    if (guard) guard.trigger.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
+  // preventDefault하면 Radix가 여는 처리를 건너뛴다
+  const blockReopen = (event: React.SyntheticEvent) => {
+    if (guard && performance.now() < guard.blockedUntil.current) event.preventDefault();
+  };
   return (
     <SelectPrimitive.Trigger
-      ref={ref}
+      ref={setRef}
+      onPointerDown={(event) => {
+        blockReopen(event);
+        onPointerDown?.(event);
+      }}
+      onClick={(event) => {
+        blockReopen(event);
+        onClick?.(event);
+      }}
       className={cn(
         "group flex w-full items-center justify-between gap-2 rounded-control border px-3",
         "type-input text-foreground transition-colors duration-150",
@@ -61,13 +102,26 @@ SelectTrigger.displayName = "SelectTrigger";
 export const SelectContent = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & { variant?: SelectVariant }
->(({ className, children, position = "popper", variant = "default", ...props }, ref) => {
+>(({ className, children, position = "popper", variant = "default", onPointerDownOutside, ...props }, ref) => {
   const attached = variant === "attached";
+  const guard = React.useContext(ReopenGuardContext);
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
         ref={ref}
         position={position}
+        onPointerDownOutside={(event) => {
+          // 목록이 열려 있는 동안 화면의 나머지는 눌리지 않아서, 선택칸을 눌렀는지는 위치로 본다
+          const trigger = guard?.trigger.current;
+          const { clientX, clientY } = event.detail.originalEvent;
+          if (guard && trigger) {
+            const r = trigger.getBoundingClientRect();
+            if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+              guard.blockedUntil.current = performance.now() + REOPEN_BLOCK_MS;
+            }
+          }
+          onPointerDownOutside?.(event);
+        }}
         // 붙은 모양은 항상 선택칸 바로 아래에 같은 폭으로 연다 (위로 뒤집히면 이어진 모양이 깨진다)
         {...(attached ? { side: "bottom" as const, sideOffset: 0, avoidCollisions: false } : {})}
         className={cn(
