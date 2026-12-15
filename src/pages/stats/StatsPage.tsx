@@ -59,7 +59,7 @@ export function StatsPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-40 flex-1">
               <Select value={userId} onValueChange={setUserId}>
-                <SelectTrigger aria-label="통계 조회 이용자" triggerSize="dense" className="border-input/40">
+                <SelectTrigger aria-label="통계 조회 이용자" triggerSize="dense">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

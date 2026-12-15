@@ -93,3 +93,28 @@ for (const width of [320, 360, 375, 390, 414, 480, 640, 768, 1366, 1920]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   });
 }
+
+// 열린 목록을 닫으려고 선택칸을 다시 누르면 닫혀야 한다 (터치에서는 이어 오는 click 때문에 다시 열리던 문제)
+for (const touch of [false, true]) test.describe(touch ? "터치" : "마우스", () => {
+  test.use({ hasTouch: touch, isMobile: touch, viewport: { width: 390, height: 844 } });
+  test("이용자 선택칸을 다시 누르면 목록이 닫힌다", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/stats");
+    const trigger = page.locator("button[aria-label='통계 조회 이용자']");
+    await expect(trigger).toContainText("가상 이용자");
+    const box = (await trigger.boundingBox())!;
+    const press = () => touch
+      ? page.touchscreen.tap(box.x + 40, box.y + box.height / 2)
+      : page.mouse.click(box.x + 40, box.y + box.height / 2);
+    await press();
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await page.waitForTimeout(300);
+    await press();
+    await page.waitForTimeout(600);
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await expect(trigger).toHaveAttribute("data-state", "closed");
+    // 조금 뒤 다시 누르면 정상으로 열린다
+    await press();
+    await expect(page.getByRole("listbox")).toBeVisible();
+  });
+});
