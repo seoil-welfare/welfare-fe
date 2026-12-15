@@ -18,13 +18,33 @@ const ReopenGuardContext = React.createContext<ReopenGuard | null>(null);
 /** 닫은 뒤 이 시간 안에 오는 열기만 막는다. 다시 열고 싶으면 잠시 뒤 누르면 된다 */
 const REOPEN_BLOCK_MS = 500;
 
-export function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
+/**
+ * 붙은 모양은 닫을 때 목록이 접히는 동안(globals.css dropdown-close 200ms) 선택칸도 열린 모양을 유지해야
+ * 둘이 이어져 보인다. 그동안 true다
+ */
+const ClosingContext = React.createContext(false);
+const CLOSE_ANIMATION_MS = 200;
+
+export function Select({ onOpenChange, ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   const trigger = React.useRef<HTMLButtonElement | null>(null);
   const blockedUntil = React.useRef(0);
   const guard = React.useMemo(() => ({ trigger, blockedUntil }), []);
+  const [closing, setClosing] = React.useState(false);
+  const closingTimer = React.useRef<number>(undefined);
+  React.useEffect(() => () => window.clearTimeout(closingTimer.current), []);
   return (
     <ReopenGuardContext.Provider value={guard}>
-      <SelectPrimitive.Root {...props} />
+      <ClosingContext.Provider value={closing}>
+        <SelectPrimitive.Root
+          {...props}
+          onOpenChange={(open) => {
+            window.clearTimeout(closingTimer.current);
+            setClosing(!open);
+            if (!open) closingTimer.current = window.setTimeout(() => setClosing(false), CLOSE_ANIMATION_MS);
+            onOpenChange?.(open);
+          }}
+        />
+      </ClosingContext.Provider>
     </ReopenGuardContext.Provider>
   );
 }
@@ -46,6 +66,7 @@ export const SelectTrigger = React.forwardRef<
   }
 >(({ className, children, triggerSize = "default", variant = "default", onPointerDown, onClick, ...props }, ref) => {
   const guard = React.useContext(ReopenGuardContext);
+  const closing = React.useContext(ClosingContext);
   const setRef = (node: HTMLButtonElement | null) => {
     if (guard) guard.trigger.current = node;
     if (typeof ref === "function") ref(node);
@@ -58,6 +79,7 @@ export const SelectTrigger = React.forwardRef<
   return (
     <SelectPrimitive.Trigger
       ref={setRef}
+      data-closing={variant === "attached" && closing ? "" : undefined}
       onPointerDown={(event) => {
         blockReopen(event);
         onPointerDown?.(event);
@@ -77,6 +99,8 @@ export const SelectTrigger = React.forwardRef<
         variant === "attached" && [
           "border-input/40 bg-card",
           "data-[state=open]:rounded-b-none data-[state=open]:border-primary/40 data-[state=open]:border-b-border",
+          // 목록이 접히는 동안에도 같은 모양을 유지한다
+          "data-closing:rounded-b-none data-closing:border-primary/40 data-closing:border-b-border",
         ],
         triggerSize === "default" ? "h-12" : "h-10",
         className,
@@ -135,6 +159,9 @@ export const SelectContent = React.forwardRef<
             // 4줄 반만 보여서 아래에 더 있다는 게 드러나게 한다 (줄 44px)
             "max-h-[min(12.5rem,var(--radix-select-content-available-height))]",
             "shadow-[0_10px_20px_-12px_rgb(21_46_99/0.35)]",
+            // 열면 아래로 펼쳐지고 닫으면 접힌다 (Radix가 닫힘 애니메이션이 끝난 뒤 목록을 없앤다).
+            // 동작 줄이기 설정이면 globals.css가 바로 나타나고 사라지게 한다
+            "data-[state=open]:animate-dropdown-open data-[state=closed]:animate-dropdown-close",
           ],
           className,
         )}
