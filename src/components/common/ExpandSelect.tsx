@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Collapse } from "@/components/motion/Collapse";
 import { cn } from "@/lib/utils";
+
+/** Collapse(EXPAND_EASE)의 펼침 시간 */
+const COLLAPSE_MS = 250;
 
 export interface ExpandSelectOption {
   value: string;
@@ -12,7 +15,8 @@ export interface ExpandSelectOption {
  * ExpandSelect (프로젝트 컴포넌트).
  * 값이 보이는 칸은 그대로 두고, 그 아래에 목록 상자가 내려왔다 올라간다.
  * 기본은 아래 내용을 밀어내고, overlay면 아래 내용 위에 뜬다(좁은 칸이 한 줄에 여럿일 때).
- * 한 번에 약 4칸이 보이고 나머지는 상자 안에서 스크롤한다. 펼침 효과는 공통 Collapse를 쓴다.
+ * 한 번에 4칸 반이 보이고 나머지는 상자 안에서 스크롤한다. 펼침 효과는 공통 Collapse를 쓴다.
+ * 모양은 앱 드롭박스(ui/select)와 같다: 흰 상자, 열리면 목록이 붙어서 한 상자처럼 이어지고 고른 줄은 바탕색.
  *
  * 키보드: 열린 상태에서 ↑↓로 이동, Enter·Space로 선택, Esc로 닫기 (listbox 패턴)
  */
@@ -82,6 +86,22 @@ export function ExpandSelect({
     if (wasOpen.current && !open) onClose?.();
     wasOpen.current = open;
   }, [open]);
+
+  // 목록이 접히는 동안(Collapse 250ms)에도 선택칸을 열린 모양으로 둬서 목록과 이어져 보이게 한다
+  const [closing, setClosing] = useState(false);
+  const wasOpenForLook = useRef(false);
+  useEffect(() => {
+    const closed = wasOpenForLook.current && !open;
+    wasOpenForLook.current = open;
+    if (!closed) {
+      setClosing(false);
+      return;
+    }
+    setClosing(true);
+    const timer = window.setTimeout(() => setClosing(false), COLLAPSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+  const joined = open || closing;
 
   // 칸 바깥을 누르면 닫는다
   useEffect(() => {
@@ -160,7 +180,10 @@ export function ExpandSelect({
           }
         }}
         className={cn(
-          "flex h-12 w-full items-center justify-between gap-2 rounded-control border border-input bg-muted px-3",
+          "flex h-12 w-full items-center justify-between gap-2 rounded-control border border-input/40 bg-card px-3",
+          "transition-colors duration-150",
+          // 열리면 아래 모서리를 펴고, 아래 테두리는 목록과 나누는 옅은 선이 된다
+          joined && "rounded-b-none border-primary/40 border-b-border",
           // 오류 상태: 테두리 2px + 아래 문구 (가이드 8장)
           "aria-[invalid=true]:border-2 aria-[invalid=true]:border-destructive",
           "text-left type-input disabled:cursor-not-allowed disabled:opacity-50",
@@ -172,7 +195,7 @@ export function ExpandSelect({
         <ChevronDown
           aria-hidden
           className={cn(
-            "size-5 shrink-0 text-muted-foreground transition-transform duration-250 ease-out",
+            "size-5 shrink-0 text-primary transition-transform duration-250 ease-out motion-reduce:transition-none",
             open && "rotate-180",
           )}
         />
@@ -182,7 +205,8 @@ export function ExpandSelect({
       <Collapse
         open={open}
         className={overlay ? "absolute inset-x-0 top-full z-20" : undefined}
-        panelClassName="mt-1.5 rounded-control border border-border bg-card shadow-[var(--shadow-home)]"
+        // 선택칸에 붙어서 아래로 펼쳐지기만 한다 (Collapse의 위에서 내려오는 움직임·투명도는 끈다)
+        panelClassName="translate-y-0 opacity-100 rounded-b-control border border-t-0 border-primary/40 bg-card"
       >
         <ul
           ref={listRef}
@@ -192,7 +216,8 @@ export function ExpandSelect({
           aria-activedescendant={open && options[active] ? id + "-opt-" + active : undefined}
           tabIndex={-1}
           onKeyDown={onListKeyDown}
-          className="scrollbar-none relative max-h-[11.5rem] overflow-y-auto overscroll-contain p-1 outline-none"
+          // 4줄 반만 보여서 아래에 더 있다는 게 드러나게 한다 (줄 44px). 얇은 남색 스크롤바
+          className="relative max-h-[12.5rem] overflow-y-auto overscroll-contain py-1 outline-none [scrollbar-color:var(--primary)_transparent] [scrollbar-width:thin]"
         >
           {options.map((option, index) => {
             const isSelected = option.value === value;
@@ -205,14 +230,13 @@ export function ExpandSelect({
                 onClick={() => choose(option)}
                 onPointerMove={() => setActive(index)}
                 className={cn(
-                  "flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-control px-3",
-                  "type-body tnum transition-colors duration-100",
-                  index === active && "bg-accent",
-                  isSelected ? "font-medium text-primary" : "text-foreground",
+                  "flex min-h-11 cursor-pointer items-center px-3 py-2",
+                  "type-input tnum transition-colors duration-100",
+                  index === active && "bg-muted",
+                  isSelected ? "bg-accent font-semibold text-primary" : "text-foreground",
                 )}
               >
                 <span>{option.label}</span>
-                {isSelected ? <Check className="size-4 shrink-0" aria-hidden /> : null}
               </li>
             );
           })}

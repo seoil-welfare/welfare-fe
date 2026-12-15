@@ -122,7 +122,7 @@
   --shadow-shortcut: 0 8px 18px -6px rgb(21 46 99 / 0.35), 0 2px 4px rgb(21 46 99 / 0.08);
 
   /*
-   * 붙어서 펼쳐지는 드롭박스 목록. 열면 선택칸에서 아래로 펼쳐지고(감속), 닫으면 선택칸 쪽으로 접힌다(가속).
+   * 드롭박스 목록. 열면 선택칸에서 아래로 펼쳐지고(감속), 닫으면 선택칸 쪽으로 접힌다(가속).
    * 상자 아래 끝을 잘라 내는 방식이라 목록이 선택칸 위로 겹치지 않는다.
    * 좌우·아래를 24px 넉넉히 둬서 그림자가 잘리지 않게 한다
    */
@@ -144,7 +144,6 @@
       clip-path: inset(0 -24px 100% -24px);
     }
   }
-
 }
 
 @layer base {
@@ -272,18 +271,18 @@
 }
 
 /*
- * 붙어서 펼쳐지는 드롭박스(Select variant="attached")의 목록은 얇은 스크롤바를 보여 줘서 더 있다는 걸 알린다.
+ * 드롭박스(Select) 목록은 얇은 스크롤바를 보여 줘서 더 있다는 걸 알린다.
  * Radix가 레이어 밖에서 스크롤바를 숨기므로, 여기도 레이어 밖에 두고 선택자를 한 단계 더 구체적으로 쓴다.
  */
-.select-attached-viewport[data-radix-select-viewport] {
+.select-viewport[data-radix-select-viewport] {
   scrollbar-width: thin;
   scrollbar-color: var(--primary) transparent;
 }
-.select-attached-viewport[data-radix-select-viewport]::-webkit-scrollbar {
+.select-viewport[data-radix-select-viewport]::-webkit-scrollbar {
   display: block;
   width: 4px;
 }
-.select-attached-viewport[data-radix-select-viewport]::-webkit-scrollbar-thumb {
+.select-viewport[data-radix-select-viewport]::-webkit-scrollbar-thumb {
   border-radius: 9999px;
   background: var(--primary);
 }

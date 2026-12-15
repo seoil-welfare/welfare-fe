@@ -59,10 +59,10 @@ export function StatsPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-40 flex-1">
               <Select value={userId} onValueChange={setUserId}>
-                <SelectTrigger aria-label="통계 조회 이용자" triggerSize="dense" variant="attached">
+                <SelectTrigger aria-label="통계 조회 이용자" triggerSize="dense">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent variant="attached">
+                <SelectContent>
                   {users.map((user) => (
                     <SelectItem key={user.id} value={user.id}>
                       {user.name} 님{user.status === "closed" ? " · 이용 종결" : ""}
