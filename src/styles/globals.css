@@ -270,23 +270,6 @@
   }
 }
 
-/*
- * 드롭박스(Select) 목록은 얇은 스크롤바를 보여 줘서 더 있다는 걸 알린다.
- * Radix가 레이어 밖에서 스크롤바를 숨기므로, 여기도 레이어 밖에 두고 선택자를 한 단계 더 구체적으로 쓴다.
- */
-.select-viewport[data-radix-select-viewport] {
-  scrollbar-width: thin;
-  scrollbar-color: var(--primary) transparent;
-}
-.select-viewport[data-radix-select-viewport]::-webkit-scrollbar {
-  display: block;
-  width: 4px;
-}
-.select-viewport[data-radix-select-viewport]::-webkit-scrollbar-thumb {
-  border-radius: 9999px;
-  background: var(--primary);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

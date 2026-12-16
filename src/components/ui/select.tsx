@@ -171,7 +171,7 @@ export const SelectContent = React.forwardRef<
         )}
         {...props}
       >
-        <SelectPrimitive.Viewport className="select-viewport py-1">{children}</SelectPrimitive.Viewport>
+        <SelectPrimitive.Viewport className="py-1">{children}</SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );
