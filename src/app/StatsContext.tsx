@@ -17,8 +17,6 @@ interface StatsContextValue {
   setPeriod: (period: StatisticPeriod) => void;
   unit: StatPeriodUnit;
   setUnit: (unit: StatPeriodUnit) => void;
-  includeClosed: boolean;
-  setIncludeClosed: (value: boolean) => void;
 }
 
 const StatsContext = createContext<StatsContextValue | null>(null);
@@ -27,9 +25,9 @@ export function StatsProvider({ children }: { children: ReactNode }) {
   const today = useToday();
   const usersQuery = useServiceUsers();
   const [params] = useSearchParams();
-  const [includeClosed, setIncludeClosed] = useState(params.get("includeClosed") === "true");
-  const users = (usersQuery.data ?? []).filter((u) => includeClosed || u.status === "active");
-  const firstUserId = users[0]?.id ?? "";
+  // 종결된 이용자도 고를 수 있다 (통계 화면 목록 맨 아래 '이용 종결'). 처음에는 이용 중인 이용자부터 고른다
+  const users = usersQuery.data ?? [];
+  const firstUserId = (users.find((u) => u.status === "active") ?? users[0])?.id ?? "";
 
   // 최초 진입 시 기본 선택 이용자는 미확정(FR-29)이라 첫 번째 활성 이용자를 쓴다.
   const [selectedUserId, setUserId] = useState(params.get("userId") ?? "");
@@ -45,10 +43,8 @@ export function StatsProvider({ children }: { children: ReactNode }) {
       setPeriod,
       unit: period.unit,
       setUnit: (unit) => setPeriod(currentPeriod(unit, today)),
-      includeClosed,
-      setIncludeClosed,
     }),
-    [userId, period, today, includeClosed],
+    [userId, period, today],
   );
 
   return <StatsContext.Provider value={value}>{children}</StatsContext.Provider>;

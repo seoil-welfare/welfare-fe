@@ -2,7 +2,16 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { AppShell } from "@/components/layout/AppShell";
 import { MainHeader } from "@/components/layout/AppHeader";
 import { FormSection } from "@/components/common/FormSection";
@@ -13,12 +22,10 @@ import { PeriodPicker, UnitToggle } from "@/components/stats/PeriodPicker";
 import { combineQueries, treatPlaceholderAsPending, useServiceUsers } from "@/api/queries";
 import { useStatsSummary } from "@/app/useStatsSummary";
 import { useToday } from "@/lib/today";
-import { activeServiceUsers } from "@/services/diaryService";
 import { currentPeriod, nonZero, summaryFor } from "@/services/statsService";
 import { BehaviorSummaryMetrics } from "@/components/stats/BehaviorSummaryMetrics";
 import { useStatsContext } from "@/app/StatsContext";
 import type { CountItem } from "@/types";
-import { Checkbox } from "@/components/ui/checkbox";
 
 /**
  * 통계 메인 (2.1.8/FR-29 ~ FR-43).
@@ -30,9 +37,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 export function StatsPage() {
   const today = useToday();
   const usersQuery = useServiceUsers();
-  const { userId, setUserId, period, setPeriod, unit, setUnit, includeClosed, setIncludeClosed } = useStatsContext();
+  const { userId, setUserId, period, setPeriod, unit, setUnit } = useStatsContext();
   const { query: statsQuery, summary: stats } = useStatsSummary(userId, period);
-  const users = includeClosed ? usersQuery.data ?? [] : activeServiceUsers(usersQuery.data ?? []);
+  const users = usersQuery.data ?? [];
+  // 이용 중인 이용자를 위에, 종결된 이용자는 맨 아래 '이용 종결' 묶음에 둔다 (따로 켜는 칸 없이 바로 고른다)
+  const activeUsers = users.filter((user) => user.status === "active");
+  const closedUsers = users.filter((user) => user.status === "closed");
+  const selectedUser = users.find((user) => user.id === userId);
   const loadState = treatPlaceholderAsPending(combineQueries([usersQuery, statsQuery]), [statsQuery]);
 
   const summary = summaryFor(stats, "all");
@@ -43,9 +54,6 @@ export function StatsPage() {
     return (
       <AppShell header={<MainHeader />}>
         <EmptyState message="통계를 볼 이용자가 없어요. 먼저 이용자를 등록해 주세요." />
-        {(usersQuery.data ?? []).some((u) => u.status === "closed") ? (
-          <Button variant="outline" onClick={() => setIncludeClosed(true)}>종결 이용자 포함</Button>
-        ) : null}
       </AppShell>
     );
   }
@@ -60,23 +68,35 @@ export function StatsPage() {
             <div className="min-w-40 flex-1">
               <Select value={userId} onValueChange={setUserId}>
                 <SelectTrigger aria-label="통계 조회 이용자" triggerSize="dense">
-                  <SelectValue />
+                  {/* 선택칸에는 종결 여부를 함께 보여 준다 (목록에서는 묶음 제목으로 구분) */}
+                  <SelectValue>
+                    {selectedUser ? selectedUser.name + " 님" + (selectedUser.status === "closed" ? " · 이용 종결" : "") : null}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {users.map((user) => (
+                  {activeUsers.map((user) => (
                     <SelectItem key={user.id} value={user.id}>
-                      {user.name} 님{user.status === "closed" ? " · 이용 종결" : ""}
+                      {user.name} 님
                     </SelectItem>
                   ))}
+                  {closedUsers.length > 0 ? (
+                    <>
+                      {activeUsers.length > 0 ? <SelectSeparator /> : null}
+                      <SelectGroup>
+                        <SelectLabel>이용 종결</SelectLabel>
+                        {closedUsers.map((user) => (
+                          <SelectItem key={user.id} value={user.id} className="text-muted-foreground">
+                            {user.name} 님
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </>
+                  ) : null}
                 </SelectContent>
               </Select>
             </div>
             <PeriodPicker period={period} onChange={setPeriod} today={today} />
           </div>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 type-body">
-            <Checkbox checked={includeClosed} onCheckedChange={(value) => setIncludeClosed(value === true)} />
-            종결 이용자 포함
-          </label>
           <UnitToggle
             unit={unit}
             period={period}

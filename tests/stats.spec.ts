@@ -55,11 +55,15 @@ for (const role of ["staff", "teamLead", "director"]) {
     test(`06-09 ${role} ${width} 종결 이용자 조회`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       const calls = await mockApi(page, { role });
-      await page.goto("/stats?userId=2&includeClosed=true");
-      await expect(page.getByRole("combobox", { name: "통계 조회 이용자" })).toContainText("종결 이용자");
-      await expect(page.getByRole("checkbox", { name: "종결 이용자 포함" })).toBeChecked();
-      await page.getByRole("checkbox", { name: "종결 이용자 포함" }).uncheck();
-      await expect(page.getByRole("combobox", { name: "통계 조회 이용자" })).toContainText("가상 이용자");
+      await page.goto("/stats?userId=2");
+      // 종결된 이용자는 따로 켜지 않아도 목록 맨 아래 '이용 종결' 묶음에서 고를 수 있다
+      const trigger = page.locator("button[aria-label='통계 조회 이용자']");
+      await expect(trigger).toContainText("종결 이용자 님 · 이용 종결");
+      await expect(page.getByRole("checkbox", { name: "종결 이용자 포함" })).toHaveCount(0);
+      await trigger.click();
+      await expect(page.getByRole("listbox").getByText("이용 종결", { exact: true })).toBeVisible();
+      await page.getByRole("option", { name: "가상 이용자 님" }).click();
+      await expect(trigger).toContainText("가상 이용자");
       expect(calls.some((c) => c.path === "/stats/summary")).toBeTruthy();
     });
   }
@@ -74,10 +78,9 @@ for (const scenario of ["allClosed", "invalidId", "empty", "link"]) {
     } else {
       await page.goto("/stats?userId=missing");
       if (scenario === "empty") await expect(page.getByText(/통계를 볼 이용자가 없어요/)).toBeVisible();
-      else if (scenario === "allClosed") {
-        await page.getByRole("button", { name: "종결 이용자 포함" }).click();
-        await expect(page.getByRole("combobox", { name: "통계 조회 이용자" })).toContainText("종결 이용자");
-      } else await expect(page.getByRole("combobox", { name: "통계 조회 이용자" })).toContainText("가상 이용자");
+      // 이용 중인 이용자가 없으면 종결된 이용자를 바로 보여 준다
+      else if (scenario === "allClosed") await expect(page.getByRole("combobox", { name: "통계 조회 이용자" })).toContainText("종결 이용자");
+      else await expect(page.getByRole("combobox", { name: "통계 조회 이용자" })).toContainText("가상 이용자");
     }
   });
 }
