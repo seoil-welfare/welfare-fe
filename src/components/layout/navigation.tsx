@@ -51,12 +51,15 @@ export function BottomNav() {
   );
 }
 
-/** 데스크톱(1280+). 폭 248px. 현재 메뉴는 accent 배경 */
+/**
+ * 데스크톱(1280+). 폭 248px. 현재 메뉴는 accent 배경.
+ * 본문을 내려도 따라 내려가지 않게 화면 높이로 왼쪽에 고정한다. 메뉴가 화면보다 길면 사이드바 안에서만 스크롤한다
+ */
 export function Sidebar() {
   return (
     <aside
       aria-label="주요 메뉴"
-      className="hidden w-62 shrink-0 border-r border-sidebar-border bg-sidebar xl:block"
+      className="scrollbar-none sticky top-0 hidden h-dvh w-62 shrink-0 self-start overflow-y-auto border-r border-sidebar-border bg-sidebar xl:block"
       style={{ width: 248 }}
     >
       <div className="flex h-[77px] items-center px-5">

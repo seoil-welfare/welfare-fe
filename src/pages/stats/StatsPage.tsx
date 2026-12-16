@@ -59,12 +59,14 @@ export function StatsPage() {
   }
 
   return (
-    <AppShell header={<MainHeader />}>
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 px-1">
+    <AppShell header={<MainHeader />} width="full">
+      {/* 데스크톱(1280+)에서는 영역을 나눠 배치하고 폭을 1200까지 넓힌다. 모바일·태블릿은 한 줄씩 쌓는다 */}
+      <div className="mx-auto flex w-full max-w-240 flex-col gap-3 xl:max-w-300 xl:gap-4">
+        {/* 조회 조건: 데스크톱에서는 이용자·기간·단위를 한 줄로 모은다 */}
+        <div className="flex flex-col gap-3 px-1 xl:flex-row xl:items-start">
           {/* 화면 이름은 하단 탭에 있어 화면 낭독기용으로만 남긴다 */}
           <h1 className="sr-only">통계</h1>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 xl:flex-1">
             <div className="min-w-40 flex-1">
               <Select value={userId} onValueChange={setUserId}>
                 <SelectTrigger aria-label="통계 조회 이용자" triggerSize="dense">
@@ -97,14 +99,16 @@ export function StatsPage() {
             </div>
             <PeriodPicker period={period} onChange={setPeriod} today={today} />
           </div>
-          <UnitToggle
-            unit={unit}
-            period={period}
-            onUnitChange={(next) => {
-              setUnit(next);
-              setPeriod(currentPeriod(next, today));
-            }}
-          />
+          <div className="flex flex-col gap-3 xl:w-96">
+            <UnitToggle
+              unit={unit}
+              period={period}
+              onUnitChange={(next) => {
+                setUnit(next);
+                setPeriod(currentPeriod(next, today));
+              }}
+            />
+          </div>
         </div>
 
         {/* 기간·이용자를 바꾸는 동안 이전 결과로 계산한 수치를 보여 주지 않는다 */}
@@ -119,8 +123,9 @@ export function StatsPage() {
         >
           {() => (
             <>
-              <section className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2 px-1">
+              {/* 도전적 행동: 데스크톱에서는 요약 → 추이(넓게)·유형별 비율(좁게)을 나란히 */}
+              <section className="flex flex-col gap-3 xl:grid xl:grid-cols-12 xl:gap-4">
+                <div className="flex items-center justify-between gap-2 px-1 xl:col-span-12">
                   <h2 className="type-heading">도전적 행동</h2>
                   <Button variant="ghost" size="dense" asChild>
                     <Link to="/stats/behaviors">
@@ -130,42 +135,62 @@ export function StatsPage() {
                   </Button>
                 </div>
 
-                <BehaviorSummaryMetrics summary={summary} />
+                <div className="xl:col-span-12">
+                  <BehaviorSummaryMetrics summary={summary} />
+                </div>
 
-                <FormSection title="기간 추이">
-                  <TrendBars points={trend} />
+                <FormSection title="기간 추이" className="xl:col-span-8">
+                  <TrendBars points={trend} fill />
                 </FormSection>
 
-                <FormSection title="유형별 비율">
-                  <BehaviorDonut counts={typeCounts} />
+                <FormSection title="유형별 비율" className="xl:col-span-4">
+                  {/* 좁은 칸에서는 도넛 아래에 범례를 둔다 */}
+                  <BehaviorDonut counts={typeCounts} className="xl:flex-col xl:items-stretch" />
                 </FormSection>
               </section>
 
-              <TopItemsSection
-                title="참여 활동"
-                to="/stats/activities"
-                items={nonZero(stats.participation)}
-              />
-              <TopItemsSection
-                title="이용자 반응"
-                to="/stats/reaction"
-                items={nonZero(stats.reaction)}
-              />
-              <TopItemsSection
-                title="사전 지원"
-                to="/stats/preSupport"
-                items={nonZero(stats.preSupport)}
-              />
-              <TopItemsSection
-                title="긍정행동지원"
-                to="/stats/positiveSupport"
-                items={nonZero(stats.positiveSupport)}
-              />
-              <TopItemsSection
-                title="컨디션"
-                to="/stats/condition"
-                items={nonZero(stats.condition)}
-              />
+              {/*
+               * 항목별 상위 3개: 데스크톱에서는 3칸 + 2칸으로 빈자리 없이 채운다.
+               * 사전 지원·긍정행동지원은 둘 다 지원이라 아래 줄에 짝지어 둔다 (모바일 순서는 그대로)
+               */}
+              <section aria-labelledby="stats-records-title" className="flex flex-col gap-3 xl:gap-4 xl:pt-2">
+                {/* 데스크톱에서만 영역 제목을 단다. 모바일은 카드마다 제목이 있어 그대로 둔다 */}
+                <h2 id="stats-records-title" className="hidden px-1 type-heading xl:block">
+                  활동·지원 기록
+                </h2>
+                <div className="flex flex-col gap-3 xl:grid xl:grid-cols-6 xl:gap-4">
+                  <TopItemsSection
+                    title="참여 활동"
+                    to="/stats/activities"
+                    items={nonZero(stats.participation)}
+                    className="xl:order-1 xl:col-span-2"
+                  />
+                  <TopItemsSection
+                    title="이용자 반응"
+                    to="/stats/reaction"
+                    items={nonZero(stats.reaction)}
+                    className="xl:order-2 xl:col-span-2"
+                  />
+                  <TopItemsSection
+                    title="사전 지원"
+                    to="/stats/preSupport"
+                    items={nonZero(stats.preSupport)}
+                    className="xl:order-4 xl:col-span-3"
+                  />
+                  <TopItemsSection
+                    title="긍정행동지원"
+                    to="/stats/positiveSupport"
+                    items={nonZero(stats.positiveSupport)}
+                    className="xl:order-5 xl:col-span-3"
+                  />
+                  <TopItemsSection
+                    title="컨디션"
+                    to="/stats/condition"
+                    items={nonZero(stats.condition)}
+                    className="xl:order-3 xl:col-span-2"
+                  />
+                </div>
+              </section>
             </>
           )}
         </QueryGate>
@@ -180,10 +205,13 @@ function TopItemsSection({
   title,
   to,
   items,
+  className,
 }: {
   title: string;
   to: string;
   items: CountItem[];
+  /** 데스크톱 격자 안의 자리 */
+  className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   const hasMore = items.length > 3;
@@ -191,6 +219,7 @@ function TopItemsSection({
   return (
     <FormSection
       title={title}
+      className={className}
       action={
         <Button variant="ghost" size="dense" asChild>
           <Link to={to}>

@@ -86,12 +86,16 @@ export function HorizontalBars({
   );
 }
 
-/** 기간 추이 막대 (FR-35). 각 구간에 기록 건수와 기간 정보를 표시한다 */
-export function TrendBars({ points }: { points: readonly TrendPoint[] }) {
+/**
+ * 기간 추이 막대 (FR-35). 각 구간에 기록 건수와 기간 정보를 표시한다.
+ * fill이면 데스크톱(1280+)에서 카드에 남는 높이만큼 막대가 커진다 (옆 카드와 높이를 맞출 때).
+ * 모바일·태블릿은 카드 높이가 정해지지 않아 늘릴 수 없으므로 고정 높이 그대로다
+ */
+export function TrendBars({ points, fill = false }: { points: readonly TrendPoint[]; fill?: boolean }) {
   const hasAny = points.some((p) => p.count > 0);
   return (
-    <div className="flex flex-col gap-2">
-      <div className="h-44 w-full">
+    <div className={cn("flex flex-col gap-2", fill && "xl:flex-1")}>
+      <div className={cn("h-44 w-full", fill && "xl:h-auto xl:min-h-44 xl:flex-1")}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={points as TrendPoint[]} margin={{ top: 20, right: 4, bottom: 0, left: 4 }}>
             <XAxis

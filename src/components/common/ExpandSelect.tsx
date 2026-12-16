@@ -216,8 +216,8 @@ export function ExpandSelect({
           aria-activedescendant={open && options[active] ? id + "-opt-" + active : undefined}
           tabIndex={-1}
           onKeyDown={onListKeyDown}
-          // 4줄 반만 보여서 아래에 더 있다는 게 드러나게 한다 (줄 44px). 얇은 남색 스크롤바
-          className="relative max-h-[12.5rem] overflow-y-auto overscroll-contain py-1 outline-none [scrollbar-color:var(--primary)_transparent] [scrollbar-width:thin]"
+          // 4줄 반만 보여서 아래에 더 있다는 게 드러나게 한다 (줄 44px). 스크롤바는 숨긴다 (ui/select와 같다)
+          className="scrollbar-none relative max-h-[12.5rem] overflow-y-auto overscroll-contain py-1 outline-none"
         >
           {options.map((option, index) => {
             const isSelected = option.value === value;
