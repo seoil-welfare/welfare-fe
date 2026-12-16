@@ -75,13 +75,6 @@ export function DiaryBundleForm({ meta, users, staff }: { meta: ExportMeta; user
       }
     >
       <div className="flex flex-col gap-3">
-        <FormSection title="출력 안내">
-          <p className="type-body-long text-muted-foreground break-keep">
-            고른 기간에 저장한 작성 완료 일지를 일별활동일지 양식으로 모아 한 파일(docx)로 내려받아요.
-            날짜마다 활동 기록과 행동·특이사항을 담고, 일지가 없는 날은 건너뛰어요.
-          </p>
-        </FormSection>
-
         <FormSection title="대상 이용자">
           <Field>
             <FieldLabel htmlFor="bundle-user" className="sr-only">

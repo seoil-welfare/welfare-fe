@@ -105,13 +105,6 @@ export function MonthlyRecordForm({ meta, users, staff }: { meta: ExportMeta; us
       }
     >
       <div className="flex flex-col gap-3">
-        <FormSection title="출력 안내">
-          <p className="type-body-long text-muted-foreground break-keep">
-            고른 달의 작성 완료된 일지를 월별활동일지 양식으로 정리해 내려받아요. 이용자마다 파일(docx)이 하나씩
-            만들어져요.
-          </p>
-        </FormSection>
-
         <UserChecklist users={users} selected={selectedUsers} onChange={setSelectedUsers} />
 
         <FormSection title="조회 기간">
