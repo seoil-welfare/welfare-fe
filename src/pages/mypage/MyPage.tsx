@@ -97,152 +97,158 @@ export function MyPage() {
           />
         </Card>
 
-        <section className="flex flex-col gap-2">
-          <h2 className="px-1 type-heading">이용자 관리</h2>
-          <Card variant="list">
-            <ListRowLink
-              to="/users"
-              leading={<Users className="size-5 text-primary" aria-hidden />}
-              title="이용자 목록"
-              trailing={<span className="tnum type-body text-muted-foreground">{userCount}</span>}
-            />
-            <Separator />
-            <ListRowLink
-              to="/users/new"
-              leading={<UserPlus className="size-5 text-primary" aria-hidden />}
-              title="이용자 등록"
-            />
-          </Card>
-        </section>
-
-        <section className="flex flex-col gap-2">
-          <h2 className="px-1 type-heading">파일 출력</h2>
-          <Card variant="list">
-            <ListRowLink
-              to="/exports/diaries"
-              leading={<FileText className="size-5 text-primary" aria-hidden />}
-              title="일별활동일지 출력"
-            />
-            <Separator />
-            <ListRowLink
-              to="/exports/monthly"
-              leading={<Printer className="size-5 text-primary" aria-hidden />}
-              title="월별활동일지 출력"
-            />
-          </Card>
-        </section>
-
-        {canManageStaff ? (
+        {/*
+         * 메뉴 묶음: 데스크톱(1280+)에서는 두 칸으로 흘려 넣어 한 줄이 화면 폭을 다 차지하지 않게 한다.
+         * 순서는 그대로라 이용자 관리 | 파일 출력, 담당자 관리 | 일지 항목 관리, 설정 순으로 짝지어진다 (모바일은 한 줄씩)
+         */}
+        <div className="flex flex-col gap-3 xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-6 xl:gap-y-5">
           <section className="flex flex-col gap-2">
-            <h2 className="px-1 type-heading">담당자 관리</h2>
+            <h2 className="px-1 type-heading">이용자 관리</h2>
             <Card variant="list">
               <ListRowLink
-                to="/staff"
-                leading={<UserCog className="size-5 text-primary" aria-hidden />}
-                title="담당자 목록"
-                trailing={
-                  <span className="tnum type-body text-muted-foreground">{staffCount}</span>
-                }
+                to="/users"
+                leading={<Users className="size-5 text-primary" aria-hidden />}
+                title="이용자 목록"
+                trailing={<span className="tnum type-body text-muted-foreground">{userCount}</span>}
               />
               <Separator />
               <ListRowLink
-                to="/staff/new"
+                to="/users/new"
                 leading={<UserPlus className="size-5 text-primary" aria-hidden />}
-                title="계정 추가"
+                title="이용자 등록"
               />
             </Card>
           </section>
-        ) : null}
 
-        {canManageStaff ? (
           <section className="flex flex-col gap-2">
-            <h2 className="px-1 type-heading">일지 항목 관리</h2>
+            <h2 className="px-1 type-heading">파일 출력</h2>
             <Card variant="list">
               <ListRowLink
-                to="/settings/participation"
-                leading={<ListChecks className="size-5 text-primary" aria-hidden />}
-                title="참여 활동 관리"
+                to="/exports/diaries"
+                leading={<FileText className="size-5 text-primary" aria-hidden />}
+                title="일별활동일지 출력"
               />
               <Separator />
               <ListRowLink
-                to="/settings/extra-fields"
-                leading={<TextCursorInput className="size-5 text-primary" aria-hidden />}
-                title="추가 항목 관리"
+                to="/exports/monthly"
+                leading={<Printer className="size-5 text-primary" aria-hidden />}
+                title="월별활동일지 출력"
               />
-              {REPORT_FORMS_ENABLED ? (
+            </Card>
+          </section>
+
+          {canManageStaff ? (
+            <section className="flex flex-col gap-2">
+              <h2 className="px-1 type-heading">담당자 관리</h2>
+              <Card variant="list">
+                <ListRowLink
+                  to="/staff"
+                  leading={<UserCog className="size-5 text-primary" aria-hidden />}
+                  title="담당자 목록"
+                  trailing={
+                    <span className="tnum type-body text-muted-foreground">{staffCount}</span>
+                  }
+                />
+                <Separator />
+                <ListRowLink
+                  to="/staff/new"
+                  leading={<UserPlus className="size-5 text-primary" aria-hidden />}
+                  title="계정 추가"
+                />
+              </Card>
+            </section>
+          ) : null}
+
+          {canManageStaff ? (
+            <section className="flex flex-col gap-2">
+              <h2 className="px-1 type-heading">일지 항목 관리</h2>
+              <Card variant="list">
+                <ListRowLink
+                  to="/settings/participation"
+                  leading={<ListChecks className="size-5 text-primary" aria-hidden />}
+                  title="참여 활동 관리"
+                />
+                <Separator />
+                <ListRowLink
+                  to="/settings/extra-fields"
+                  leading={<TextCursorInput className="size-5 text-primary" aria-hidden />}
+                  title="추가 항목 관리"
+                />
+                {REPORT_FORMS_ENABLED ? (
+                  <>
+                    <Separator />
+                    <ListRowLink
+                      to="/settings/forms"
+                      leading={<FileCog className="size-5 text-primary" aria-hidden />}
+                      title="출력 양식 관리"
+                    />
+                  </>
+                ) : null}
+              </Card>
+            </section>
+          ) : null}
+
+          <section className="flex flex-col gap-2">
+            <h2 className="px-1 type-heading">설정</h2>
+            <Card variant="list">
+              <label htmlFor="notify-new-log" className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-3">
+                <Bell className="size-5 shrink-0 text-primary" aria-hidden />
+                <span className="min-w-0 flex-1 type-body font-medium">새 일지 알림 받기</span>
+                  <Switch
+                    id="notify-new-log"
+                    checked={notifySettings.data?.notifyNewLog ?? false}
+                    disabled={!notifySettings.data || updateNotify.isPending}
+                    onCheckedChange={(value) => {
+                      updateNotify.mutate(
+                        { notifyNewLog: value },
+                        {
+                          onSuccess: () =>
+                            toast.success(value ? "알림을 받도록 설정했어요." : "알림을 껐어요."),
+                          onError: () => toast.error("알림 설정을 저장하지 못했어요. 다시 시도해 주세요."),
+                        },
+                      );
+                    }}
+                    aria-label="새 일지 알림 받기"
+                  />
+              </label>
+              {installMode === "prompt" || installMode === "ios" ? (
                 <>
                   <Separator />
-                  <ListRowLink
-                    to="/settings/forms"
-                    leading={<FileCog className="size-5 text-primary" aria-hidden />}
-                    title="출력 양식 관리"
+                  <ListRowButton
+                    leading={<Smartphone className="size-5 text-primary" aria-hidden />}
+                    title="홈 화면에 추가"
+                    // 아이폰은 바로 추가할 수 없어 누르면 안내가 뜬다는 걸 미리 알려 준다
+                    subtitle={
+                      installMode === "ios"
+                        ? "Safari 공유 메뉴에서 직접 추가해요"
+                        : "앱처럼 전체 화면으로 쓸 수 있어요"
+                    }
+                    trailing={
+                      <span className="type-body text-muted-foreground">
+                        {installMode === "ios" ? "방법 보기" : "추가"}
+                      </span>
+                    }
+                    onClick={() => void handleInstall()}
                   />
                 </>
               ) : null}
+              <Separator />
+              <ListRowLink
+                to="/settings/password"
+                leading={<KeyRound className="size-5 text-primary" aria-hidden />}
+                title="비밀번호 변경"
+              />
+              <Separator />
+              {/* 로그아웃은 메뉴 행 구조를 유지하고 일반 글자색을 쓴다 */}
+              <ListRowButton
+                leading={<LogOut className="size-5 text-foreground" aria-hidden />}
+                title="로그아웃"
+                showChevron={false}
+                onClick={() => setLogoutOpen(true)}
+              />
             </Card>
           </section>
-        ) : null}
-
-        <section className="flex flex-col gap-2">
-          <h2 className="px-1 type-heading">설정</h2>
-          <Card variant="list">
-            <label htmlFor="notify-new-log" className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-3">
-              <Bell className="size-5 shrink-0 text-primary" aria-hidden />
-              <span className="min-w-0 flex-1 type-body font-medium">새 일지 알림 받기</span>
-                <Switch
-                  id="notify-new-log"
-                  checked={notifySettings.data?.notifyNewLog ?? false}
-                  disabled={!notifySettings.data || updateNotify.isPending}
-                  onCheckedChange={(value) => {
-                    updateNotify.mutate(
-                      { notifyNewLog: value },
-                      {
-                        onSuccess: () =>
-                          toast.success(value ? "알림을 받도록 설정했어요." : "알림을 껐어요."),
-                        onError: () => toast.error("알림 설정을 저장하지 못했어요. 다시 시도해 주세요."),
-                      },
-                    );
-                  }}
-                  aria-label="새 일지 알림 받기"
-                />
-            </label>
-            {installMode === "prompt" || installMode === "ios" ? (
-              <>
-                <Separator />
-                <ListRowButton
-                  leading={<Smartphone className="size-5 text-primary" aria-hidden />}
-                  title="홈 화면에 추가"
-                  // 아이폰은 바로 추가할 수 없어 누르면 안내가 뜬다는 걸 미리 알려 준다
-                  subtitle={
-                    installMode === "ios"
-                      ? "Safari 공유 메뉴에서 직접 추가해요"
-                      : "앱처럼 전체 화면으로 쓸 수 있어요"
-                  }
-                  trailing={
-                    <span className="type-body text-muted-foreground">
-                      {installMode === "ios" ? "방법 보기" : "추가"}
-                    </span>
-                  }
-                  onClick={() => void handleInstall()}
-                />
-              </>
-            ) : null}
-            <Separator />
-            <ListRowLink
-              to="/settings/password"
-              leading={<KeyRound className="size-5 text-primary" aria-hidden />}
-              title="비밀번호 변경"
-            />
-            <Separator />
-            {/* 로그아웃은 메뉴 행 구조를 유지하고 일반 글자색을 쓴다 */}
-            <ListRowButton
-              leading={<LogOut className="size-5 text-foreground" aria-hidden />}
-              title="로그아웃"
-              showChevron={false}
-              onClick={() => setLogoutOpen(true)}
-            />
-          </Card>
-        </section>
+        </div>
 
         <p className="px-1 py-2 type-caption text-muted-foreground">앱 버전 {APP_VERSION}</p>
 
