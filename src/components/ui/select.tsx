@@ -20,6 +20,8 @@ export const SelectValue = SelectPrimitive.Value;
 interface ReopenGuard {
   trigger: React.MutableRefObject<HTMLButtonElement | null>;
   blockedUntil: React.MutableRefObject<number>;
+  /** 마지막으로 목록을 다룬 게 마우스·터치인지. 그렇게 닫았으면 선택칸에 포커스 표시를 남기지 않는다 */
+  usedPointer: React.MutableRefObject<boolean>;
 }
 const ReopenGuardContext = React.createContext<ReopenGuard | null>(null);
 /** 닫은 뒤 이 시간 안에 오는 열기만 막는다. 다시 열고 싶으면 잠시 뒤 누르면 된다 */
@@ -35,7 +37,8 @@ const CLOSE_ANIMATION_MS = 200;
 export function Select({ onOpenChange, ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   const trigger = React.useRef<HTMLButtonElement | null>(null);
   const blockedUntil = React.useRef(0);
-  const guard = React.useMemo(() => ({ trigger, blockedUntil }), []);
+  const usedPointer = React.useRef(false);
+  const guard = React.useMemo(() => ({ trigger, blockedUntil, usedPointer }), []);
   const [closing, setClosing] = React.useState(false);
   const closingTimer = React.useRef<number>(undefined);
   React.useEffect(() => () => window.clearTimeout(closingTimer.current), []);
@@ -114,7 +117,7 @@ SelectTrigger.displayName = "SelectTrigger";
 export const SelectContent = React.forwardRef<
   React.ComponentRef<typeof SelectPrimitive.Content>,
   Omit<React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>, "position" | "side" | "sideOffset" | "avoidCollisions">
->(({ className, children, onPointerDownOutside, ...props }, ref) => {
+>(({ className, children, onPointerDownOutside, onCloseAutoFocus, onKeyDown, ...props }, ref) => {
   const guard = React.useContext(ReopenGuardContext);
   return (
     <SelectPrimitive.Portal>
@@ -135,7 +138,25 @@ export const SelectContent = React.forwardRef<
               guard.blockedUntil.current = performance.now() + REOPEN_BLOCK_MS;
             }
           }
+          if (guard) guard.usedPointer.current = true;
           onPointerDownOutside?.(event);
+        }}
+        onPointerDownCapture={() => {
+          if (guard) guard.usedPointer.current = true;
+        }}
+        onPointerUpCapture={() => {
+          if (guard) guard.usedPointer.current = true;
+        }}
+        onKeyDown={(event) => {
+          if (guard) guard.usedPointer.current = false;
+          onKeyDown?.(event);
+        }}
+        // 닫으면 Radix가 선택칸에 포커스를 돌려 두는데, 마우스로 고른 뒤에도 키보드 포커스 표시(두꺼운 테두리)가 남는다.
+        // 마우스·터치로 닫았으면 포커스를 돌려 두지 않고, 키보드로 닫았으면 그대로 돌려 둔다
+        onCloseAutoFocus={(event) => {
+          if (guard?.usedPointer.current) event.preventDefault();
+          if (guard) guard.usedPointer.current = false;
+          onCloseAutoFocus?.(event);
         }}
         className={cn(
           "z-50 w-[var(--radix-select-trigger-width)] overflow-hidden bg-popover text-popover-foreground",
