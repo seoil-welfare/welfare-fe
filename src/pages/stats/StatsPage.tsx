@@ -153,9 +153,9 @@ export function StatsPage() {
                * 항목별 상위 3개: 데스크톱에서는 3칸 + 2칸으로 빈자리 없이 채운다.
                * 사전 지원·긍정행동지원은 둘 다 지원이라 아래 줄에 짝지어 둔다 (모바일 순서는 그대로)
                */}
-              <section aria-labelledby="stats-records-title" className="flex flex-col gap-3 xl:gap-4 xl:pt-2">
-                {/* 데스크톱에서만 영역 제목을 단다. 모바일은 카드마다 제목이 있어 그대로 둔다 */}
-                <h2 id="stats-records-title" className="hidden px-1 type-heading xl:block">
+              <section aria-labelledby="stats-records-title" className="flex flex-col gap-3 pt-2 xl:gap-4">
+                {/* 위 '도전적 행동'과 같은 높이의 영역 제목. 모바일에서도 두 영역이 나뉘어 보이게 한다 */}
+                <h2 id="stats-records-title" className="px-1 type-heading">
                   활동·지원 기록
                 </h2>
                 <div className="flex flex-col gap-3 xl:grid xl:grid-cols-6 xl:gap-4">
