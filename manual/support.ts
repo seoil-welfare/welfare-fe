@@ -29,6 +29,9 @@ export async function setup(page: Page, role: Staff["role"] = "staff", loggedIn 
   let saveError: undefined | number;
   const calls: { path: string; method: string; body: any }[] = [];
   await page.clock.install({ time: new Date(TODAY + "T12:00:00+09:00") });
+  // 통계 그래프는 차오르는 애니메이션이 있고, recharts는 JS로 움직여 캡처의 animations 옵션으로 멈추지 않는다.
+  // 매뉴얼에는 다 그려진 그래프가 찍히게 움직임 줄이기로 연다
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route((url) => url.pathname.startsWith("/api/"), async (route) => {
     const req = route.request(), url = new URL(req.url());
     const pathname = url.pathname.replace(/^\/api/, ""), method = req.method(), body = req.postDataJSON();

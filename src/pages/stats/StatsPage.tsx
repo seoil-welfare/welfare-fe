@@ -18,6 +18,7 @@ import { FormSection } from "@/components/common/FormSection";
 import { ChartSkeleton, EmptyState } from "@/components/common/states";
 import { QueryGate } from "@/components/common/QueryGate";
 import { BehaviorDonut, HorizontalBars, TrendBars } from "@/components/stats/charts";
+import { ChartReplay } from "@/components/stats/chartMotion";
 import { PeriodPicker, UnitToggle } from "@/components/stats/PeriodPicker";
 import { combineQueries, treatPlaceholderAsPending, useServiceUsers } from "@/api/queries";
 import { useStatsSummary } from "@/app/useStatsSummary";
@@ -122,7 +123,8 @@ export function StatsPage() {
           }
         >
           {() => (
-            <>
+            // 이용자·기간을 바꾸면 그래프가 처음부터 다시 차오른다 (이미 불러온 결과라 바로 그려질 때도)
+            <ChartReplay replayKey={userId + ":" + JSON.stringify(period)}>
               {/* 도전적 행동: 데스크톱에서는 요약 → 추이(넓게)·유형별 비율(좁게)을 나란히 */}
               <section className="flex flex-col gap-3 xl:grid xl:grid-cols-12 xl:gap-4">
                 <div className="flex items-center justify-between gap-2 px-1 xl:col-span-12">
@@ -191,7 +193,7 @@ export function StatsPage() {
                   />
                 </div>
               </section>
-            </>
+            </ChartReplay>
           )}
         </QueryGate>
 

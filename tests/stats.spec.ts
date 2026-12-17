@@ -154,3 +154,46 @@ test("통계 이용자·기간 선택을 기억한다", async ({ page }) => {
   await expect(trigger).toContainText("가상 이용자");
   await expect(page.getByRole("button", { name: "2026년 11월", exact: true })).toBeVisible();
 });
+
+// 그래프는 처음 그릴 때 차오르고, 이용자를 바꾸면 이미 불러온 결과여도 다시 차오른다
+test.describe("통계 그래프 차오르기", () => {
+  const withBars = () => {
+    const data = summary();
+    data.participation = [{ label: "예술활동", count: 3 }, { label: "일상생활훈련", count: 1 }];
+    return data;
+  };
+  const bar = (page: import("@playwright/test").Page) => page.locator(".animate-chart-grow").first();
+
+  test("이용자를 바꾸면 다시 차오른다", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockApi(page, { stats: withBars() });
+    await page.goto("/stats");
+    await expect(bar(page)).toBeVisible();
+    expect(await bar(page).evaluate((el) => getComputedStyle(el).animationName)).toBe("chart-grow");
+
+    const trigger = page.locator("button[aria-label='통계 조회 이용자']");
+    await trigger.click();
+    await page.getByRole("option", { name: "종결 이용자 님" }).click();
+    await expect(trigger).toContainText("종결 이용자");
+    await expect(bar(page)).toBeVisible();
+    // 이미 불러온 이용자로 돌아가면 로딩 없이 바로 그려진다. 그래도 막대를 새로 그려야 다시 차오른다
+    await bar(page).evaluate((el) => el.setAttribute("data-old", ""));
+    await trigger.click();
+    await page.getByRole("option", { name: "가상 이용자 님" }).click();
+    await expect(trigger).toContainText("가상 이용자");
+    await expect(bar(page)).toBeVisible();
+    await expect(page.locator(".animate-chart-grow[data-old]")).toHaveCount(0);
+  });
+
+  test("움직임 줄이기 설정이면 바로 그린다", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockApi(page, { stats: withBars() });
+    await page.goto("/stats");
+    await expect(bar(page)).toBeVisible();
+    const seconds = await bar(page).evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
+    expect(seconds).toBeLessThan(0.01);
+    // recharts 추이 막대도 애니메이션 없이 그려 건수 라벨이 바로 보인다
+    await expect(page.locator("svg text", { hasText: "0건" }).first()).toBeVisible({ timeout: 1000 });
+  });
+});

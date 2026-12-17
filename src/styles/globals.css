@@ -144,6 +144,19 @@
       clip-path: inset(0 -24px 100% -24px);
     }
   }
+
+  /*
+   * 통계 가로 막대가 0에서 제 길이까지 차오른다 (components/stats/chartMotion.tsx).
+   * from만 적으면 끝값은 막대에 정한 width라 값마다 따로 만들 필요가 없다.
+   * both: 순서대로 늦게 시작하는 막대도 기다리는 동안 0으로 보인다.
+   * 시간·속도는 recharts 그래프(CHART_MOTION, ease-out)와 같게 맞춘다
+   */
+  --animate-chart-grow: chart-grow 700ms ease-out both;
+  @keyframes chart-grow {
+    from {
+      width: 0;
+    }
+  }
 }
 
 @layer base {
