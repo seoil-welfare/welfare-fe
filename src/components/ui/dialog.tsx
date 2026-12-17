@@ -57,19 +57,29 @@ export const DialogContent = React.forwardRef<
 ));
 DialogContent.displayName = "DialogContent";
 
-/** 모바일 바텀시트 — 기간 선택 등 (가이드 6장 Drawer/Sheet) */
+/**
+ * 모바일 바텀시트 — 기간 선택 등 (가이드 6장 Drawer/Sheet).
+ * centerOnDesktop이면 데스크톱(1280+)에서는 아래에 붙이지 않고, 왼쪽 사이드바(248px)를 뺀 본문 영역의
+ * 가운데에 창으로 띄운다. 넓은 화면에서 아래 끝까지 시선을 옮기지 않게 한다
+ */
 export const SheetContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { title: string }
->(({ className, children, title, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { title: string; centerOnDesktop?: boolean }
+>(({ className, children, title, centerOnDesktop = false, ...props }, ref) => (
   <DialogPrimitive.Portal>
     <DialogPrimitive.Overlay className={overlayClass} />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
         "fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[560px]",
-        "rounded-t-card bg-popover p-4 pb-safe text-popover-foreground shadow-xl",
+        // 아래 여백은 아이폰 홈 막대 영역 (pb-safe와 같다). 클래스로 써야 데스크톱의 xl:pb-*가 이긴다
+        "rounded-t-card bg-popover p-4 pb-[env(safe-area-inset-bottom,0px)] text-popover-foreground shadow-xl",
         "max-h-[85vh] overflow-y-auto",
+        centerOnDesktop && [
+          // 본문 영역 가운데 = 사이드바 248px + 남은 폭의 절반
+          "xl:inset-x-auto xl:bottom-auto xl:left-[calc(50%+124px)] xl:top-1/2 xl:-translate-x-1/2 xl:-translate-y-1/2",
+          "xl:w-[calc(100%-248px-64px)] xl:max-w-[480px] xl:rounded-card xl:px-6 xl:pt-6 xl:pb-4",
+        ],
         className,
       )}
       {...props}

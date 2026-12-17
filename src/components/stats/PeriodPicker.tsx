@@ -78,7 +78,7 @@ export function PeriodPicker({
           <span className="tnum">{periodLabel(period)}</span>
         </Button>
       </DialogTrigger>
-      <SheetContent title="조회 기간">
+      <SheetContent title="조회 기간" centerOnDesktop>
         <div className="flex flex-col gap-3">
           <div className="flex gap-2">
             <WheelColumn
