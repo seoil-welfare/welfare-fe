@@ -197,3 +197,21 @@ test.describe("통계 그래프 차오르기", () => {
     await expect(page.locator("svg text", { hasText: "0건" }).first()).toBeVisible({ timeout: 1000 });
   });
 });
+
+// 기간 선택 창: 모바일은 아래에서 올라오는 시트, 데스크톱은 사이드바를 뺀 본문 영역 가운데
+for (const width of [390, 1280, 1920]) {
+  test(`기간 선택 창 위치 ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page);
+    await page.goto("/stats");
+    await page.getByRole("button", { name: "2026년 11월", exact: true }).click();
+    const box = (await page.getByRole("dialog").boundingBox())!;
+    if (width < 1280) {
+      expect(Math.round(box.y + box.height)).toBe(900);
+    } else {
+      const contentCenter = 248 + (width - 248) / 2;
+      expect(Math.abs(box.x + box.width / 2 - contentCenter)).toBeLessThan(2);
+      expect(Math.abs(box.y + box.height / 2 - 450)).toBeLessThan(2);
+    }
+  });
+}
