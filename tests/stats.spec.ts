@@ -121,3 +121,36 @@ for (const touch of [false, true]) test.describe(touch ? "터치" : "마우스",
     await expect(page.getByRole("listbox")).toBeVisible();
   });
 });
+
+// 마지막으로 고른 이용자·기간은 새로고침하거나 다른 탭에 다녀와도 그대로다 (앱을 닫기 전까지)
+test("통계 이용자·기간 선택을 기억한다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page);
+  await page.goto("/stats");
+  const trigger = page.locator("button[aria-label='통계 조회 이용자']");
+  await expect(trigger).toContainText("가상 이용자");
+  await trigger.click();
+  await page.getByRole("option", { name: "종결 이용자 님" }).click();
+  await expect(trigger).toContainText("종결 이용자");
+  await page.getByRole("button", { name: "2026년 11월", exact: true }).click();
+  await page.getByRole("list", { name: "월" }).getByRole("button", { name: "9월", exact: true }).click();
+  await page.getByRole("button", { name: "기간 적용", exact: true }).click();
+  const period = page.getByRole("button", { name: "2026년 9월", exact: true });
+  await expect(period).toBeVisible();
+
+  const expectRemembered = async () => {
+    await expect(trigger).toContainText("종결 이용자");
+    await expect(period).toBeVisible();
+  };
+  await page.reload();
+  await expectRemembered();
+  await page.getByRole("link", { name: "홈", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.getByRole("link", { name: "통계", exact: true }).first().click();
+  await expectRemembered();
+  // 저장 값이 깨져 있으면 기본값으로 연다
+  await page.evaluate(() => sessionStorage.setItem("wonkwang:stats-selection", "{깨진 값"));
+  await page.reload();
+  await expect(trigger).toContainText("가상 이용자");
+  await expect(page.getByRole("button", { name: "2026년 11월", exact: true })).toBeVisible();
+});

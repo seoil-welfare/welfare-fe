@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { api } from "@/api";
 import { isApiError } from "@/api/errors";
+import { forgetStatsSelection } from "@/lib/statsSelection";
 import type {
   Categories,
   ExtraFieldUpdate,
@@ -112,6 +113,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api.auth.logout(),
     onSettled: () => {
+      forgetStatsSelection(); // 같은 기기에서 다른 직원이 로그인하면 처음 화면부터
       client.clear();
       client.setQueryData(queryKeys.me, null);
     },
