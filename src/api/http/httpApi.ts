@@ -85,14 +85,6 @@ export const httpApi: Api = {
     add: (label) => request("/extra-fields", { method: "POST", body: { label } }),
     update: (id, input) => request("/extra-fields/" + encodeURIComponent(id), { method: "PUT", body: input }),
   },
-  todayCards: {
-    get: (diaryId) => request("/diaries/" + encodeURIComponent(diaryId) + "/card"),
-    update: (diaryId, input) =>
-      request("/diaries/" + encodeURIComponent(diaryId) + "/card", { method: "PUT", body: input }),
-    regenerate: (diaryId) =>
-      request("/diaries/" + encodeURIComponent(diaryId) + "/card/regenerate", { method: "POST" }),
-    send: (diaryId) => request("/diaries/" + encodeURIComponent(diaryId) + "/card/send", { method: "POST" }),
-  },
   reportForms: {
     list: () => request("/report-forms"),
     upload: ({ kind, name, file }) => {
@@ -104,12 +96,6 @@ export const httpApi: Api = {
     },
     setActive: (id, active) => request("/report-forms/" + encodeURIComponent(id), { method: "PUT", body: { active } }),
     file: (id) => request("/report-forms/" + encodeURIComponent(id) + "/file", { responseType: "arrayBuffer" }),
-  },
-  guardianCards: {
-    get: (token) => request("/cards/" + encodeURIComponent(token)),
-    verify: (token, birthMmdd) =>
-      request("/cards/" + encodeURIComponent(token) + "/verify", { method: "POST", body: { birthMmdd } }),
-    pick: (token, input) => request("/cards/" + encodeURIComponent(token) + "/pick", { method: "POST", body: input }),
   },
 };
 

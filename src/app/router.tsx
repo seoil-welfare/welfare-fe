@@ -20,7 +20,7 @@ import { MyPage } from "@/pages/mypage/MyPage";
 import { UserDetailPage, UserNewPage, UsersPage } from "@/pages/manage/UsersPages";
 import { PasswordPage, ProfilePage } from "@/pages/mypage/SettingsPages";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { REPORT_FORMS_ENABLED, TODAY_CARD_ENABLED } from "@/app/features";
+import { REPORT_FORMS_ENABLED } from "@/app/features";
 
 /*
  * 자주 쓰지 않는 화면은 들어갈 때 불러온다. 처음 여는 데 받는 파일이 작아진다.
@@ -54,15 +54,6 @@ const ExportPage = lazy(() => import("@/pages/export/ExportPage").then((m) => ({
 // 기능을 꺼 두면(features.ts) 운영 빌드에서는 받지 않는다
 const ReportFormsPage = lazy(() =>
   import("@/pages/manage/ReportFormsPage").then((m) => ({ default: m.ReportFormsPage })),
-);
-const GuardianCardPage = lazy(() =>
-  import("@/pages/card/GuardianCardPage").then((m) => ({ default: m.GuardianCardPage })),
-);
-const TodayCardReviewPage = lazy(() =>
-  import("@/pages/diary/TodayCardReviewPage").then((m) => ({ default: m.TodayCardReviewPage })),
-);
-const TodayCardPreviewPage = lazy(() =>
-  import("@/pages/diary/TodayCardPreviewPage").then((m) => ({ default: m.TodayCardPreviewPage })),
 );
 
 /** 나눠 둔 화면을 받는 동안. 화면을 옮길 때는 받는 동안 이전 화면이 그대로 보이고, 주소로 바로 열 때만 보인다 */
@@ -113,8 +104,6 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
-        {/* 보호자가 링크로 여는 화면이라 로그인 없이 연다 */}
-        {TODAY_CARD_ENABLED ? <Route path="/card/:token" element={<GuardianCardPage />} /> : null}
   
         <Route element={<RequireAuth />}>
           <Route path="/home" element={<HomePage />} />
@@ -127,10 +116,6 @@ export function AppRoutes() {
             element={<BehaviorDetailPage />}
           />
           <Route path="/diaries/:diaryId" element={<DiaryDetailPage />} />
-          {TODAY_CARD_ENABLED ? <Route path="/diaries/:diaryId/card" element={<TodayCardReviewPage />} /> : null}
-          {TODAY_CARD_ENABLED ? (
-            <Route path="/diaries/:diaryId/card/preview" element={<TodayCardPreviewPage />} />
-          ) : null}
           <Route
             path="/diaries/:diaryId/activities/:activityId"
             element={<DiaryActivityEditEntry />}
