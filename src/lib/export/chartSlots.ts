@@ -16,11 +16,6 @@ export const CHART_SLOT_LABEL: Record<ChartSlot, string> = {
   chart: "그래프:항목별",
 };
 
-export const CHART_SLOT_DESCRIPTION: Record<ChartSlot, string> = {
-  totals: "그 달 발생한 도전적 행동과 총 횟수",
-  chart: "행동 항목별 월간 누적 횟수 막대그래프",
-};
-
 const SLOTS = Object.keys(CHART_SLOT_LABEL) as ChartSlot[];
 const DOCUMENT = "word/document.xml";
 const RELS = "word/_rels/document.xml.rels";
