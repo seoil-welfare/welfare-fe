@@ -160,7 +160,7 @@ function CheckResult({ kind, check }: { kind: ReportFormKind; check: ReportFormC
         <p className="break-keep px-1 type-body text-muted-foreground">
           {check.chartSlots.length > 0
             ? "그래프가 들어가는 자리: " + check.chartSlots.map((slot) => CHART_SLOT_LABEL[slot]).join(", ")
-            : "그래프 자리가 없어서 그래프 없이 출력돼요. 넣으려면 아래 '양식 만드는 법'을 보세요."}
+            : "그래프 자리가 없어서 그래프 없이 출력돼요."}
         </p>
       ) : null}
     </div>

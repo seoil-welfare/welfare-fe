@@ -14,7 +14,6 @@ import type { ReportForm } from "@/api/types";
 import { cn, formatDateTime } from "@/lib/utils";
 import { REPORT_FORM_KIND_LABEL, type ReportFormKind } from "@/services/reportFormFields";
 import { FormDetailDialog, type SelectedForm } from "@/pages/manage/reportForms/FormDetailDialog";
-import { FormGuide } from "@/pages/manage/reportForms/FormGuide";
 import { UploadDialog } from "@/pages/manage/reportForms/UploadDialog";
 
 /**
@@ -23,7 +22,7 @@ import { UploadDialog } from "@/pages/manage/reportForms/UploadDialog";
  * 기본 양식은 앱에 들어 있어 항상 쓸 수 있고 숨길 수 없다.
  * 숨긴 양식은 목록 맨 아래에 접어 둔다 (양식이 쌓여도 사용 중인 양식이 먼저 보이게).
  *
- * 양식 상세·올리기·만드는 법은 reportForms/ 아래 파일에 있다.
+ * 양식 상세·올리기는 reportForms/ 아래 파일에 있다.
  */
 
 const KIND_OPTIONS = (["daily", "monthly"] as const).map((value) => ({ value, label: REPORT_FORM_KIND_LABEL[value] }));
@@ -126,7 +125,6 @@ export function ReportFormsPage() {
           {REPORT_FORM_KIND_LABEL[kind]} 양식 올리기
         </Button>
 
-        <FormGuide kind={kind} />
       </div>
 
       <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
