@@ -139,7 +139,10 @@ test("일별 24:00와 여러 날짜의 양식을 모두 보존", async () => {
   const { text, doc } = contents(await renderDailyRecordBundleDocx(daily, records).arrayBuffer());
   expect(text).toContain("24:00"); expect(text).toContain("전날 특이사항");
   expect(text.indexOf("6일")).toBeLessThan(text.indexOf("7일"));
-  expect(doc.getElementsByTagName("w:tbl").length).toBe(4);
+  // 날짜마다 양식의 표(결재란 포함)가 빠짐없이 들어간다
+  const single = (await render(first, "daily")).doc.getElementsByTagName("w:tbl").length;
+  expect(single).toBeGreaterThan(0);
+  expect(doc.getElementsByTagName("w:tbl").length).toBe(single * records.length);
 });
 
 for (const kind of ["diaries", "monthly"]) test(`${kind} 대상 일지가 없으면 다운로드 없이 안내`, async ({ page }) => {

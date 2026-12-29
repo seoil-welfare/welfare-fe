@@ -13,8 +13,10 @@ import { MetricCard } from "@/components/common/MetricCard";
 import { EmptyState } from "@/components/common/states";
 import { QueryGate } from "@/components/common/QueryGate";
 import { ActivityAccordion } from "@/components/diary/ActivityAccordion";
+import { TEMPERATURE_BANDS } from "@/data/catalog";
 import { isApiError } from "@/api/errors";
-import { combineQueries, useDiary, useServiceUsers, useStaffList } from "@/api/queries";
+import { combineQueries, useDiary, useExtraFields, useServiceUsers, useStaffList } from "@/api/queries";
+import { filledExtraFields } from "@/services/extraFieldService";
 import { useCurrentStaff } from "@/app/auth";
 import { useDraft } from "@/app/DraftContext";
 import {
@@ -23,6 +25,10 @@ import {
   findStaff,
 } from "@/services/diaryService";
 import { downloadDailyRecord } from "@/lib/export/downloadDailyRecord";
+import { DEFAULT_FORM, type ReportFormChoice } from "@/lib/export/reportTemplate";
+import { useActiveReportForms } from "@/components/export/ReportFormField";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ListRowButton } from "@/components/common/ListRow";
 import { formatDateTime, formatLongDate } from "@/lib/utils";
 import type { Diary, ServiceUser, Staff } from "@/types";
 
@@ -139,7 +145,7 @@ function DiaryDetail({
         ) : (
           // 스크롤 위치와 상관없이 화면 하단에 고정된다
           <BottomActionBar>
-            <Button block onClick={handleContinue}>
+            <Button block className="flex-1" onClick={handleContinue}>
               수정하기
             </Button>
           </BottomActionBar>
@@ -196,7 +202,12 @@ function DiaryDetail({
             description="도전적 행동"
             tone={behaviorCount > 0 ? "behavior" : "default"}
           />
-          <MetricCard value={diary.weather} description="날씨" size="compact" />
+          <MetricCard
+            value={diary.weather}
+            // 온도는 고른 일지만 함께 적는다 (온도 칸이 생기기 전 일지는 날씨만)
+            description={["날씨", TEMPERATURE_BANDS.find((band) => band.code === diary.temperature)?.label].filter(Boolean).join(" · ")}
+            size="compact"
+          />
         </div>
 
         <FormSection title="이용자 컨디션">
@@ -245,19 +256,44 @@ function DiaryDetail({
             </p>
           )}
         </FormSection>
+
+        <ExtraFieldsCard values={diary.extraFields} />
       </div>
     </AppShell>
   );
 }
 
+/** 추가 항목 중 이 일지에 적은 것만. 적은 게 없으면 그리지 않는다 */
+function ExtraFieldsCard({ values }: { values: Diary["extraFields"] }) {
+  const fields = useExtraFields();
+  const filled = filledExtraFields(fields.data ?? [], values);
+  if (filled.length === 0) return null;
+  return (
+    <FormSection title="추가 항목">
+      <dl className="flex flex-col gap-3">
+        {filled.map(({ field, value }) => (
+          <div key={field.id} className="flex flex-col gap-1">
+            <dt className="type-caption text-muted-foreground">{field.label}</dt>
+            <dd className="type-body-long whitespace-pre-wrap break-keep wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </FormSection>
+  );
+}
+
 function PrintButton({ diary, serviceUser, staff }: { diary: Diary; serviceUser: ServiceUser; staff: Staff[] }) {
   const [running, setRunning] = useState(false);
+  // 기관 양식을 올려 두었으면 어떤 양식으로 출력할지 먼저 묻는다. 없으면 기본 양식으로 바로 출력
+  const { forms } = useActiveReportForms("daily");
+  const [choosing, setChoosing] = useState(false);
 
-  async function handlePrint() {
+  async function handlePrint(form: ReportFormChoice = DEFAULT_FORM) {
     if (running) return; // 중복 클릭 방지 (가이드 7장 파일 출력 피드백)
+    setChoosing(false);
     setRunning(true);
     try {
-      await downloadDailyRecord(diary, serviceUser, staff);
+      await downloadDailyRecord(diary, serviceUser, staff, form);
       toast.success("일별활동일지를 내려받았어요.");
     } catch {
       toast.error("일별활동일지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
@@ -267,15 +303,31 @@ function PrintButton({ diary, serviceUser, staff }: { diary: Diary; serviceUser:
   }
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label={running ? "일별활동일지 만드는 중" : "일별활동일지 출력하기"}
-      aria-busy={running}
-      onClick={handlePrint}
-      disabled={running}
-    >
-      {running ? <LoaderCircle className="animate-spin" aria-hidden /> : <Printer aria-hidden />}
-    </Button>
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={running ? "일별활동일지 만드는 중" : "일별활동일지 출력하기"}
+        aria-busy={running}
+        onClick={() => (forms.length > 0 ? setChoosing(true) : void handlePrint())}
+        disabled={running}
+      >
+        {running ? <LoaderCircle className="animate-spin" aria-hidden /> : <Printer aria-hidden />}
+      </Button>
+      <Dialog open={choosing} onOpenChange={setChoosing}>
+        <DialogContent title="어떤 양식으로 출력할까요?" description="고른 양식으로 일별활동일지를 내려받아요.">
+          <ul className="-mx-1 divide-y divide-border">
+            <li>
+              <ListRowButton title="기본 양식" onClick={() => void handlePrint(DEFAULT_FORM)} />
+            </li>
+            {forms.map((form) => (
+              <li key={form.id}>
+                <ListRowButton title={form.name} onClick={() => void handlePrint({ type: "uploaded", id: form.id })} />
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

@@ -7,8 +7,10 @@ import {
 } from "@tanstack/react-query";
 import { api } from "@/api";
 import { isApiError } from "@/api/errors";
+import { forgetStatsSelection } from "@/lib/statsSelection";
 import type {
   Categories,
+  ExtraFieldUpdate,
   CalendarQuery,
   DiaryQuery,
   LoginInput,
@@ -16,10 +18,12 @@ import type {
   ParticipationUpdate,
   SaveDiaryInput,
   StatsQuery,
+  WeatherStatsQuery,
   ServiceUserInput,
   StaffInput,
   ChangeableRole,
   PreviousDirectorRole,
+  ReportFormUpload,
 } from "@/api/types";
 import { addDays, dateOf } from "@/lib/utils";
 import { latestNewsDateBefore } from "@/services/diaryService";
@@ -69,6 +73,7 @@ export const queryKeys = {
   calendarDay: (date: string) => ["calendar", "day", date] as const,
   stats: ["stats"] as const,
   statsSummary: (query: StatsQuery) => ["stats", "summary", query] as const,
+  statsWeather: (query: WeatherStatsQuery) => ["stats", "weather", query] as const,
   news: ["news"] as const,
   newsSince: (since: string) => ["news", since] as const,
   serviceUsers: ["serviceUsers"] as const,
@@ -77,6 +82,8 @@ export const queryKeys = {
   notificationSummary: ["notifications", "summary"] as const,
   notificationSettings: ["notifications", "settings"] as const,
   categories: ["categories"] as const,
+  extraFields: ["extraFields"] as const,
+  reportForms: ["reportForms"] as const,
 };
 
 /* ---------- 인증 ---------- */
@@ -102,6 +109,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api.auth.logout(),
     onSettled: () => {
+      forgetStatsSelection(); // 같은 기기에서 다른 직원이 로그인하면 처음 화면부터
       client.clear();
       client.setQueryData(queryKeys.me, null);
     },
@@ -170,6 +178,16 @@ export function useStatsSummary(query: StatsQuery) {
   });
 }
 
+/** 날씨별·온도 구간별 도전적 행동. 일지를 저장하면 통계와 함께 다시 불러온다 (queryKeys.stats) */
+export function useWeatherStats(query: WeatherStatsQuery) {
+  return useQuery({
+    queryKey: queryKeys.statsWeather(query),
+    queryFn: () => api.stats.weather(query),
+    enabled: Boolean(query.userId),
+    placeholderData: (previous) => previous,
+  });
+}
+
 export function useNews(since: string) {
   return useQuery({
     queryKey: queryKeys.newsSince(since),
@@ -179,6 +197,15 @@ export function useNews(since: string) {
 }
 
 /** 일지 선택 항목. 자주 바뀌지 않으므로 5분 동안 다시 묻지 않는다 */
+/** 추가 항목 (숨긴 것 포함). 일지 작성·상세·출력이 함께 쓴다 */
+export function useExtraFields() {
+  return useQuery({
+    queryKey: queryKeys.extraFields,
+    queryFn: () => api.extraFields.list(),
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useCategories() {
   return useQuery({
     queryKey: queryKeys.categories,
@@ -374,6 +401,24 @@ export function useUpdateParticipation() {
   });
 }
 
+export function useAddExtraField() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (label: string) => api.extraFields.add(label),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.extraFields }),
+    onError: () => refetchAfterFailure(client, [queryKeys.extraFields]),
+  });
+}
+
+export function useUpdateExtraField() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: ExtraFieldUpdate }) => api.extraFields.update(id, input),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.extraFields }),
+    onError: () => refetchAfterFailure(client, [queryKeys.extraFields]),
+  });
+}
+
 export function useSetStaffActive() {
   const client = useQueryClient();
   return useMutation({
@@ -453,4 +498,29 @@ export function combineQueries(queries: readonly UseQueryResult<unknown>[]): Com
     error: failed?.error,
     refetch: () => queries.filter((q) => q.isError).forEach((q) => void q.refetch()),
   };
+}
+
+/* ---------- 출력 양식 ---------- */
+
+/** enabled=false면 부르지 않는다 (출력 양식 기능이 꺼진 배포본에서 출력 화면이 서버를 부르지 않게) */
+export function useReportForms(enabled = true) {
+  return useQuery({ queryKey: queryKeys.reportForms, queryFn: () => api.reportForms.list(), enabled });
+}
+
+export function useUploadReportForm() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ReportFormUpload) => api.reportForms.upload(input),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.reportForms }),
+    onError: () => refetchAfterFailure(client, [queryKeys.reportForms]),
+  });
+}
+
+export function useSetReportFormActive() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) => api.reportForms.setActive(id, active),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.reportForms }),
+    onError: () => refetchAfterFailure(client, [queryKeys.reportForms]),
+  });
 }

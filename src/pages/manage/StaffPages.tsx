@@ -73,10 +73,7 @@ function StaffList({ staff }: { staff: Staff[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1 px-1 pt-1">
-        <h2 className="tnum type-title">담당자 {staff.length}명</h2>
-        <p className="type-caption text-muted-foreground">계정과 역할을 관리할 수 있어요.</p>
-      </div>
+      <h2 className="px-1 pt-1 tnum type-title">담당자 {staff.length}명</h2>
 
       <div className="relative">
         <Search

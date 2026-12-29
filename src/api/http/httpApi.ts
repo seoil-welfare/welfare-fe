@@ -36,6 +36,7 @@ export const httpApi: Api = {
   },
   stats: {
     summary: (query) => request("/stats/summary", { query: { ...query } }),
+    weather: (query) => request("/stats/weather", { query: { ...query } }),
   },
   news: {
     list: (query) => request("/news", { query: { ...query } }),
@@ -78,6 +79,23 @@ export const httpApi: Api = {
     addParticipation: (label) => request("/categories/participation", { method: "POST", body: { label } }),
     updateParticipation: (code, input) =>
       request("/categories/participation/" + encodeURIComponent(code), { method: "PUT", body: input }),
+  },
+  extraFields: {
+    list: () => request("/extra-fields"),
+    add: (label) => request("/extra-fields", { method: "POST", body: { label } }),
+    update: (id, input) => request("/extra-fields/" + encodeURIComponent(id), { method: "PUT", body: input }),
+  },
+  reportForms: {
+    list: () => request("/report-forms"),
+    upload: ({ kind, name, file }) => {
+      const form = new FormData();
+      form.append("kind", kind);
+      form.append("name", name);
+      form.append("file", file);
+      return request("/report-forms", { method: "POST", body: form });
+    },
+    setActive: (id, active) => request("/report-forms/" + encodeURIComponent(id), { method: "PUT", body: { active } }),
+    file: (id) => request("/report-forms/" + encodeURIComponent(id) + "/file", { responseType: "arrayBuffer" }),
   },
 };
 

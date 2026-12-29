@@ -242,7 +242,10 @@ function UserDetailForm({ user, staff }: { user: ServiceUser; staff: Staff[] }) 
 
     // 저장을 누른 경우에만 반영한다 (이용자 공통 규칙 1)
     updateUser.mutate(
-      { userId: user.id, input: { name: name.trim(), birthDate: birth, assignedStaffId: staffId } },
+      {
+        userId: user.id,
+        input: { name: name.trim(), birthDate: birth, assignedStaffId: staffId },
+      },
       {
         onSuccess: () => {
           toast.success("이용자 정보를 저장했어요.");
@@ -287,7 +290,7 @@ function UserDetailForm({ user, staff }: { user: ServiceUser; staff: Staff[] }) 
             <Badge variant="outline" tone="neutral">이용 종결</Badge>
             <p className="type-body break-keep">과거 일지와 통계는 보존되어 있어요.</p>
             <Button variant="outline" asChild>
-              <Link to={"/stats?userId=" + encodeURIComponent(user.id) + "&includeClosed=true"}>지난 통계 보기</Link>
+              <Link to={"/stats?userId=" + encodeURIComponent(user.id)}>지난 통계 보기</Link>
             </Button>
           </Card>
         ) : null}
@@ -303,7 +306,6 @@ function UserDetailForm({ user, staff }: { user: ServiceUser; staff: Staff[] }) 
             staffOptions={staffOptions}
           />
         </FormSection>
-
 
         <ConfirmDialog
           open={closeOpen}

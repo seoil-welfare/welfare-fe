@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/states";
 import type { BehaviorType, CountItem } from "@/types";
 import type { TrendPoint } from "@/services/statsService";
 import { cn } from "@/lib/utils";
+import { GrowBar, useChartMotion } from "@/components/stats/chartMotion";
 
 /**
  * 차트 규칙 (가이드 2-3 4~5번).
@@ -12,6 +13,7 @@ import { cn } from "@/lib/utils";
  * - 도넛 조각 사이 흰색 2px, chart-3/chart-4에는 chart-2 색 1px 외곽선
  * - 도넛 고정 대응: 자해=chart-1, 타해=chart-2, 파괴행동=chart-3, 기타=chart-4
  * - 월별 추이는 선택 기간만 진하게, 단위는 '회'가 아니라 '건'
+ * - 그래프는 처음 그릴 때 차오른다 (chartMotion.tsx)
  */
 
 /** 가로 막대 — 항목별 순위 강조 (FR-38~FR-42, FR-48, FR-54~FR-56) */
@@ -22,7 +24,8 @@ export function HorizontalBars({
   onSelect,
   emptyMessage = "기록이 없어요",
 }: {
-  items: readonly CountItem[];
+  /** note: 건수 옆 괄호 안 보조 설명 (예: "5일 중") */
+  items: readonly (CountItem & { note?: string })[];
   tone?: "primary" | "behavior";
   maxVisible?: number;
   onSelect?: (label: string) => void;
@@ -48,16 +51,13 @@ export function HorizontalBars({
               <span className="min-w-0 truncate type-body text-foreground">{item.label}</span>
               <span className="tnum shrink-0 type-body font-medium text-foreground">
                 {item.count}건
+                {item.note ? (
+                  <span className="ml-1 type-caption font-normal text-muted-foreground">({item.note})</span>
+                ) : null}
               </span>
             </div>
             <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-secondary">
-              <div
-                className="h-full rounded-full transition-[width] duration-150"
-                style={{
-                  width: percent + "%",
-                  backgroundColor: shade,
-                }}
-              />
+              <GrowBar percent={percent} color={shade} order={index} />
             </div>
           </>
         );
@@ -82,12 +82,17 @@ export function HorizontalBars({
   );
 }
 
-/** 기간 추이 막대 (FR-35). 각 구간에 기록 건수와 기간 정보를 표시한다 */
-export function TrendBars({ points }: { points: readonly TrendPoint[] }) {
+/**
+ * 기간 추이 막대 (FR-35). 각 구간에 기록 건수와 기간 정보를 표시한다.
+ * fill이면 데스크톱(1280+)에서 카드에 남는 높이만큼 막대가 커진다 (옆 카드와 높이를 맞출 때).
+ * 모바일·태블릿은 카드 높이가 정해지지 않아 늘릴 수 없으므로 고정 높이 그대로다
+ */
+export function TrendBars({ points, fill = false }: { points: readonly TrendPoint[]; fill?: boolean }) {
+  const motion = useChartMotion();
   const hasAny = points.some((p) => p.count > 0);
   return (
-    <div className="flex flex-col gap-2">
-      <div className="h-44 w-full">
+    <div className={cn("flex flex-col gap-2", fill && "xl:flex-1")}>
+      <div className={cn("h-44 w-full", fill && "xl:h-auto xl:min-h-44 xl:flex-1")}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={points as TrendPoint[]} margin={{ top: 20, right: 4, bottom: 0, left: 4 }}>
             <XAxis
@@ -96,7 +101,8 @@ export function TrendBars({ points }: { points: readonly TrendPoint[] }) {
               axisLine={false}
               tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
             />
-            <Bar dataKey="count" radius={[6, 6, 0, 0]} isAnimationActive={false} label={renderBarLabel}>
+            {/* 막대가 아래에서 차오르고, 건수 라벨은 다 차오른 뒤에 나온다 */}
+            <Bar dataKey="count" radius={[6, 6, 0, 0]} {...motion} label={renderBarLabel}>
               {points.map((point) => (
                 <Cell
                   key={point.label}
@@ -107,7 +113,6 @@ export function TrendBars({ points }: { points: readonly TrendPoint[] }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p className="type-caption text-muted-foreground">단위: 건 (세부 행동 선택 건수)</p>
       {!hasAny ? <p className="type-caption text-muted-foreground">이 구간에는 기록이 없어요.</p> : null}
     </div>
   );
@@ -145,6 +150,7 @@ export function BehaviorDonut({
   counts: Record<BehaviorType, number>;
   className?: string;
 }) {
+  const motion = useChartMotion();
   const total = DONUT_ORDER.reduce((sum, type) => sum + counts[type], 0);
   const data = DONUT_ORDER.map((type) => ({
     type,
@@ -176,7 +182,8 @@ export function BehaviorDonut({
               // 조각이 하나면 고리 전체라 틈이 없다 (테두리를 그리면 이음새 선이 생긴다)
               strokeWidth={slices.length > 1 ? 3 : 0}
               strokeLinejoin="round"
-              isAnimationActive={false}
+              // 고리가 한 바퀴 돌며 채워진다
+              {...motion}
             >
               {slices.map((entry) => (
                 <Cell key={entry.label} fill={entry.color} />

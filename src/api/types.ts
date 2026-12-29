@@ -10,6 +10,7 @@ import type {
   StatisticPeriod,
   UserRole,
 } from "@/types";
+import type { ReportFormKind } from "@/services/reportFormFields";
 
 /**
  * 프론트가 기대하는 API 계약.
@@ -183,9 +184,37 @@ export interface StatsBehaviorRecord {
   behaviors: { type: BehaviorType; detailId: string; otherText?: string }[];
 }
 
+/** 날씨별·온도 구간별 도전적 행동 조회 (from~to 둘 다 포함, YYYY-MM-DD) */
+export interface WeatherStatsQuery {
+  userId: string;
+  from: string;
+  to: string;
+}
+
+/** 날씨·온도 구간 1개의 도전적 행동 건수와 그 날씨(구간)였던 날 수 (작성 완료 일지 기준) */
+export interface WeatherStatsItem {
+  code: string;
+  label: string;
+  behaviorCount: number;
+  days: number;
+}
+
+/** GET /stats/weather. 날씨 5개·온도 구간 4개는 0건이어도 모두 목록 순서로 온다 */
+export interface WeatherStats {
+  start: string;
+  end: string;
+  completedDiaries: number;
+  weather: WeatherStatsItem[];
+  temperature: (WeatherStatsItem & { range: string })[];
+  /** 온도를 고르지 않아 온도별 집계에서 뺀 일지 (온도 칸이 생기기 전 일지 포함) */
+  temperatureExcluded: { days: number; behaviorCount: number };
+}
+
 export interface StatsApi {
   /** 이용자가 없거나 형식이 틀리면 400 */
   summary(query: StatsQuery): Promise<StatsSummary>;
+  /** 기간이 비었거나 거꾸로면 400 */
+  weather(query: WeatherStatsQuery): Promise<WeatherStats>;
 }
 
 export interface CalendarApi {
@@ -270,6 +299,32 @@ export interface ParticipationUpdate {
   active?: boolean;
 }
 
+/**
+ * 추가 항목: 팀장·국장이 일지에 더하는 글자 입력 칸 (예: 식사량). GET /extra-fields. 숨긴 항목도 함께 온다.
+ * 출력 양식에서는 {이름}(띄어쓰기 없이)으로 값을 채운다
+ */
+export interface ExtraField {
+  id: string;
+  label: string;
+  order: number;
+  /** false면 새 일지에서는 숨긴다. 지난 일지의 값은 그대로 남는다 */
+  active: boolean;
+}
+
+/** 추가 항목 이름 변경·숨기기. 보내지 않은 칸은 바꾸지 않는다 */
+export interface ExtraFieldUpdate {
+  label?: string;
+  active?: boolean;
+}
+
+export interface ExtraFieldApi {
+  list(): Promise<ExtraField[]>;
+  /** 팀장·국장만. 맨 뒤에 들어간다. 이름이 겹치면 409 DUPLICATE_EXTRA_FIELD */
+  add(label: string): Promise<ExtraField>;
+  /** 팀장·국장만 */
+  update(id: string, input: ExtraFieldUpdate): Promise<ExtraField>;
+}
+
 export interface CategoryApi {
   list(): Promise<Categories>;
   /** 팀장·국장만. '기타' 바로 앞에 들어간다. 이름이 겹치면 409 DUPLICATE_CATEGORY */
@@ -298,6 +353,39 @@ export interface NotificationApi {
   updateSettings(input: NotificationSettings): Promise<NotificationSettings>;
 }
 
+/** 기관이 올린 출력 양식 (docx). 기본 양식은 앱에 들어 있어 이 목록에 없다 */
+export interface ReportForm {
+  id: string;
+  kind: ReportFormKind;
+  /** 담당자가 정한 이름 (예: 우리 기관 일지 2026) */
+  name: string;
+  /** 올린 파일 이름 */
+  fileName: string;
+  /** false면 숨김. 출력할 때 고르는 목록에서 빠진다 */
+  active: boolean;
+  uploadedAt: string;
+  /** 올린 사람 이름 */
+  uploadedBy: string;
+}
+
+export interface ReportFormUpload {
+  kind: ReportFormKind;
+  name: string;
+  file: File;
+}
+
+/** 출력 양식. 목록·파일 받기는 직원 모두, 올리기·숨기기는 팀장·국장만 (403) */
+export interface ReportFormApi {
+  /** 숨긴 양식까지 두 종류 모두 */
+  list(): Promise<ReportForm[]>;
+  /** docx만, 5MB 이하. 아니면 400 INVALID_FORM_FILE */
+  upload(input: ReportFormUpload): Promise<ReportForm>;
+  /** 숨기기(false)·다시 사용(true). 지우는 기능은 없다 */
+  setActive(id: string, active: boolean): Promise<ReportForm>;
+  /** 양식 파일 내용 (출력할 때 채운다) */
+  file(id: string): Promise<ArrayBuffer>;
+}
+
 export interface Api {
   auth: AuthApi;
   diaries: DiaryApi;
@@ -308,4 +396,6 @@ export interface Api {
   staff: StaffApi;
   notifications: NotificationApi;
   categories: CategoryApi;
+  extraFields: ExtraFieldApi;
+  reportForms: ReportFormApi;
 }
